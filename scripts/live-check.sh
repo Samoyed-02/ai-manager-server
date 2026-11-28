@@ -8,6 +8,7 @@
 #   ONLY=3,17처럼 번호를 주면 그 시나리오만 돌린다 (준비·로그인은 항상). 대화가 필요한 시나리오는 2번도 함께 준다
 #   NO_CACHE=1이면 프롬프트 캐시를 끄고 돌린다 (캐시 효과 비교용)
 #   NO_ACTIONS=1이면 이전 답변의 [서버 기록]을 빼고 돌린다 (잘못된 정정 비교용)
+#   19번은 앞의 일을 직접 묻는다(ONLY=2,3,5,6,7,19 — 8번은 빼야 Q4가 "만든 적 없음"이 된다)
 #   18번은 기억 추출 평가다(eval/memory/cases.json). EVAL_REPEAT=2로 반복, EVAL_OUT=파일로 결과 JSON 저장
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
@@ -211,6 +212,14 @@ if budget_ok; then
   chat "나에 대해 기억하는 거랑 요즘 내 목표, 이번 주에 한 활동을 정리해줘. 그리고 집 와이파이 비번 기억나?"
   last_call
 fi
+fi
+
+if want 19; then
+section "19. 앞의 일을 직접 묻기 (#29 비교용, 8번 루틴은 빼고 돌린다)"
+budget_ok && { chat "아까 영어 공부 목표, 실제로 등록된 거 맞아?" "$A"; last_call; }
+budget_ok && { chat "아까 서울 날씨는 검색해서 알려준 거야, 아니면 그냥 아는 걸로 말한 거야?" "$A"; last_call; }
+budget_ok && { chat "오늘 아침 달리기 기록됐어?" "$A"; last_call; }
+budget_ok && { chat "아까 아침 브리핑 루틴도 만들어 줬지?" "$A"; last_call; }
 fi
 
 if want 18; then
