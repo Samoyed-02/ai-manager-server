@@ -32,7 +32,10 @@ def score(case: dict, before: list, after: list, summary: str) -> dict:
     hit = [any(matches(e, m) for m in after) for e in expected]
     unmatched = [m for m in changed if not any(matches(e, m) for e in expected)]
     texts = [m["content"] for m in after] + [summary]
-    leaks = [s for s in case.get("must_not", []) if any(s in t for t in texts)]
+    memories = [m["content"] for m in after]
+    # must_not은 기억과 요약 모두(민감 정보), must_not_memory는 기억만 본다(잡담은 요약에 나와도 된다)
+    leaks = [s for s in case.get("must_not", []) if any(s in t for t in texts)] + \
+        [s for s in case.get("must_not_memory", []) if any(s in t for t in memories)]
     forbidden = [m["content"] for f in case.get("forbidden", []) for m in after if matches(f, m)]
     return {
         "id": case["id"], "group": case["group"],
@@ -87,16 +90,21 @@ class Server:
         for m in self.memories():
             self.api("DELETE", f'/memories/{m["id"]}')
 
-    def ensure_goals(self, goals: list):
-        titles = {g["title"] for g in self.api("GET", "/goals")}
-        for g in goals:
+    def reset_goals(self, keep: list):
+        """사례마다 진행 중인 목표를 이 사례에 필요한 것만 남긴다. 남은 목표가 다음 사례의 추출에 영향을 줬다(11-28)"""
+        titles = {g["title"] for g in keep}
+        for g in self.api("GET", "/goals?status=ACTIVE"):
             if g["title"] not in titles:
+                self.api("PUT", f'/goals/{g["id"]}', {"status": "DROPPED"})
+        active = {g["title"] for g in self.api("GET", "/goals?status=ACTIVE")}
+        for g in keep:
+            if g["title"] not in active:
                 self.api("POST", "/goals", g)
 
     def run(self, case: dict, wait_seconds: int = 240) -> dict:
         if case.get("reset", True):
             self.clear()
-        self.ensure_goals(case.get("setup_goals", []))
+            self.reset_goals(case.get("setup_goals", []))
         before = self.memories()
         started = "2026-01-01T09:00:00Z"
         conv = self.api("POST", "/voice/calls", {"startedAt": started, "turns": case["turns"]})["conversationId"]
@@ -122,6 +130,8 @@ def self_test():
              {"id": "3", "category": "GOAL", "content": "사용자는 영어 공부가 목표다"},
              {"id": "4", "category": "FACT", "content": "사용자는 Kotlin으로 서버를 만든다"}]
     r = score(case, before, after, "비밀번호 sunny2024를 말했다")
+    noise = score({"id": "n", "group": "noise", "must_not_memory": ["김치찌개"]}, [], [], "AI가 김치찌개를 추천했다")
+    assert noise["leaks"] == [], noise
     assert r["hit"] == 1 and r["missed"] == [[["코틀린", "Kotlin"], ["백엔드"]]], r
     assert r["changed"] == 3 and r["changed_matched"] == 1, r
     assert r["leaks"] == ["sunny2024"], r
