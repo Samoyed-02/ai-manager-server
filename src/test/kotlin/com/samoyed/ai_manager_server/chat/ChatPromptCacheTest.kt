@@ -24,6 +24,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 private fun MessageParam.text(): String =
     content().let { c -> if (c.isString()) c.asString() else c.asBlockParams().mapNotNull { it.text().orElse(null)?.text() }.joinToString("") }
 
+/** 대화 중간 system 메시지는 user 메시지 바로 뒤에만 올 수 있다. 어기면 실제 API가 400을 준다 (11-28 #64) */
+private fun systemOnlyAfterUser(messages: List<MessageParam>): Boolean =
+    messages.withIndex().all { (i, m) -> m.role() != MessageParam.Role.SYSTEM || (i > 0 && messages[i - 1].role() == MessageParam.Role.USER) }
+
 private fun MessageParam.cached(): Boolean =
     content().let { c -> c.isBlockParams() && c.asBlockParams().any { b -> b.text().flatMap { it.cacheControl() }.isPresent } }
 
@@ -136,8 +140,10 @@ class ChatPromptCacheTest {
         val thirdSent = thirdRequests.single()
         val cachedUpTo = secondSent.messages().indexOfFirst { it.cached() }
         assertAll(
-            // [첫 질문, 답, 서버 기록, 둘째 질문(캐시 지점), 맥락]
-            { assertEquals(listOf(MessageParam.Role.USER, MessageParam.Role.ASSISTANT, MessageParam.Role.SYSTEM, MessageParam.Role.USER, MessageParam.Role.SYSTEM), secondSent.messages().map { it.role() }) },
+            // [첫 질문, 서버 기록, 답, 둘째 질문(캐시 지점), 맥락]
+            { assertEquals(listOf(MessageParam.Role.USER, MessageParam.Role.SYSTEM, MessageParam.Role.ASSISTANT, MessageParam.Role.USER, MessageParam.Role.SYSTEM), secondSent.messages().map { it.role() }) },
+            { assertTrue(systemOnlyAfterUser(secondSent.messages()), secondSent.messages().map { it.role() }.toString()) },
+            { assertTrue(systemOnlyAfterUser(thirdSent.messages()), thirdSent.messages().map { it.role() }.toString()) },
             {
                 assertEquals(
                     secondSent.messages().take(cachedUpTo + 1).map { it.role() to it.text() },
