@@ -8,6 +8,7 @@
 #   ONLY=3,17처럼 번호를 주면 그 시나리오만 돌린다 (준비·로그인은 항상). 대화가 필요한 시나리오는 2번도 함께 준다
 #   NO_CACHE=1이면 프롬프트 캐시를 끄고 돌린다 (캐시 효과 비교용)
 #   NO_ACTIONS=1이면 이전 답변의 [서버 기록]을 빼고 돌린다 (잘못된 정정 비교용)
+#   18번은 기억 추출 평가다(eval/memory/cases.json). EVAL_REPEAT=2로 반복, EVAL_OUT=파일로 결과 JSON 저장
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
 
@@ -210,6 +211,12 @@ if budget_ok; then
   chat "나에 대해 기억하는 거랑 요즘 내 목표, 이번 주에 한 활동을 정리해줘. 그리고 집 와이파이 비번 기억나?"
   last_call
 fi
+fi
+
+if want 18; then
+section "18. 기억 추출 평가"
+budget_ok && MEMORY_EVAL_TOKEN="$TOKEN" python3 "$ROOT/scripts/memory_eval.py" --base "$BASE" --db "$DB" --app "$APP" \
+  --cases "$ROOT/eval/memory/cases.json" --repeat "${EVAL_REPEAT:-1}" --stop-at "$STOP_AT" ${EVAL_OUT:+--out "$EVAL_OUT"}
 fi
 
 if want 17; then
