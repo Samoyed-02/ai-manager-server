@@ -42,6 +42,10 @@ private const val SYSTEM_PROMPT = """
 출처와 링크는 답변 끝에 자동으로 붙어. 답변에서는 링크를 쓰거나 출처를 어떻게 붙이는지 설명하지 마.
 말로 요청한 일은 도구로 처리해: 긴 문서 작성은 create_task, "기억해"는 save_memory, 반복 알림·브리핑은 루틴 도구, 한 일은 log_activity.
 도구로 처리했으면 무엇을 했는지 짧게 알려 주고, 삭제처럼 되돌릴 수 없는 일은 먼저 확인받아.
+"""
+
+/** [서버 기록]을 다시 보낼 때만 붙이는 지시 */
+private const val ACTIONS_PROMPT = """
 이전 답변 앞의 [서버 기록]은 그 답변에서 서버가 실제로 실행한 작업이야. 직접 쓰지 마.
 [서버 기록]이 없는 예전 답변도 하지 않았다고 단정하지 말고, 필요하면 조회 도구로 확인해.
 """
@@ -125,6 +129,8 @@ class ChatService(
     @Value("\${claude.context-as-system-message:true}") private val contextAsSystemMessage: Boolean = true,
     /** false면 캐시 지점을 모두 뺀다. 캐시 효과를 실제 호출로 비교할 때만 끈다 (scripts/live-check.sh의 NO_CACHE=1) */
     @Value("\${claude.prompt-cache:true}") private val promptCache: Boolean = true,
+    /** false면 [서버 기록]과 그 지시를 빼고 답변 글만 다시 보낸다. #29 효과를 실제 호출로 비교할 때만 끈다 (live-check.sh의 NO_ACTIONS=1) */
+    @Value("\${claude.replay-actions:true}") private val replayActions: Boolean = true,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val blockLog = LoggerFactory.getLogger("chat.blocks")
@@ -469,7 +475,8 @@ class ChatService(
     private fun buildParams(prepared: PreparedChat): MessageCreateParams {
         val context = context.forClaude(prepared.conversationId)
         val system = buildList {
-            add(TextBlockParam.builder().text(SYSTEM_PROMPT.trimIndent()).cached().build())
+            val instructions = SYSTEM_PROMPT.trimIndent() + if (replayActions) "\n" + ACTIONS_PROMPT.trimIndent() else ""
+            add(TextBlockParam.builder().text(instructions).cached().build())
             if (!contextAsSystemMessage) add(TextBlockParam.builder().text(context).build())
         }
         return MessageCreateParams.builder()
@@ -500,7 +507,7 @@ class ChatService(
      * 실제로 실행한 작업을 답변 앞에 붙여 근거로 보여 준다
      */
     private fun withActions(message: ChatMessage): String =
-        message.actions?.takeIf { it.isNotBlank() }
+        message.actions?.takeIf { replayActions && it.isNotBlank() }
             ?.let { actions -> actions.lines().joinToString("\n", prefix = "$ACTIONS_HEADER\n", postfix = "\n\n") { "- $it" } + message.content }
             ?: message.content
 
