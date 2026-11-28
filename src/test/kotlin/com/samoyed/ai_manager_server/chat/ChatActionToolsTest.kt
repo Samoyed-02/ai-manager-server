@@ -189,3 +189,47 @@ class ChatActionToolsTest {
     private fun toolResults(params: MessageCreateParams): List<ToolResultBlockParam> =
         params.messages().last().content().asBlockParams().filter { it.isToolResult() }.map { it.asToolResult() }
 }
+
+/** [서버 기록]을 끄면 실행 기록은 저장하되, 다음 요청에는 답변 글만 보낸다 (#29 이전과 같은 요청). 실제 호출 비교용 */
+@SpringBootTest(properties = ["claude.replay-actions=false"])
+@Import(TestcontainersConfiguration::class)
+class ChatActionsReplayDisabledTest {
+
+    @MockitoBean(answers = Answers.RETURNS_SELF)
+    lateinit var client: AnthropicClient
+
+    @Autowired lateinit var chat: ChatService
+    @Autowired lateinit var messages: ChatMessageRepository
+    @Autowired lateinit var jdbc: JdbcClient
+
+    private val messageService: MessageService = mock(MessageService::class.java)
+
+    @Test
+    fun `서버 기록을 끄면 저장은 하고 다음 요청에는 답변 글과 지시만 뺀다`() {
+        jdbc.sql("delete from conversations").update()
+        `when`(client.messages()).thenReturn(messageService)
+        val first = chat.prepare(null, "오늘 30분 달렸어")
+        messageService.streamsInOrder(
+            chatStream {
+                start()
+                toolUse("log_activity", mapOf("description" to "달리기", "category" to "EXERCISE", "minutes" to 30))
+                end("tool_use")
+            },
+            chatStream { start(); text("달리기 30분을 기록했어요."); end("end_turn") },
+        )
+        chat.respond(first) { }
+
+        val second = chat.prepare(first.conversationId, "방금 뭐 기록했지?")
+        val requests = messageService.streamsInOrder(chatStream { start(); text("달리기 30분이요."); end("end_turn") })
+        chat.respond(second) { }
+        val sent = requests.single()
+
+        val replayed = sent.messages().single { it.role().asString() == "assistant" }.content().asString()
+        val system = sent.system().get().asTextBlockParams().first().text()
+        assertAll(
+            { assertEquals("활동 기록: 달리기 30분", messages.findByConversationIdOrderByIdAsc(first.conversationId).first { it.role == "assistant" }.actions) },
+            { assertEquals("달리기 30분을 기록했어요.", replayed) },
+            { assertTrue(!system.contains("[서버 기록]")) },
+        )
+    }
+}

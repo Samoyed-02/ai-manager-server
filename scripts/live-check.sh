@@ -7,6 +7,7 @@
 #   키는 파일 경로로만 받아 docker --env-file로 넘긴다. 이 스크립트는 키를 읽거나 출력하지 않는다.
 #   ONLY=3,17처럼 번호를 주면 그 시나리오만 돌린다 (준비·로그인은 항상). 대화가 필요한 시나리오는 2번도 함께 준다
 #   NO_CACHE=1이면 프롬프트 캐시를 끄고 돌린다 (캐시 효과 비교용)
+#   NO_ACTIONS=1이면 이전 답변의 [서버 기록]을 빼고 돌린다 (잘못된 정정 비교용)
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
 
@@ -78,7 +79,8 @@ wait_for 60 "DB 준비" docker exec "$DB" pg_isready -U live -d live || exit 1
 docker run -d --name "$APP" --network "$NET" -p "$PORT:8080" --env-file "$ENV_FILE" \
   -e SPRING_DATASOURCE_URL="jdbc:postgresql://$DB:5432/live" -e SPRING_DATASOURCE_USERNAME=live -e SPRING_DATASOURCE_PASSWORD=live \
   -e APP_PASSWORD_HASH="$HASH" -e APP_TOTP_SECRET="$SECRET" -e LOGGING_LEVEL_CHAT_BLOCKS=DEBUG \
-  -e CLAUDE_PROMPTCACHE="$([ -n "${NO_CACHE:-}" ] && echo false || echo true)" "$IMAGE" >/dev/null
+  -e CLAUDE_PROMPTCACHE="$([ -n "${NO_CACHE:-}" ] && echo false || echo true)" \
+  -e CLAUDE_REPLAYACTIONS="$([ -n "${NO_ACTIONS:-}" ] && echo false || echo true)" "$IMAGE" >/dev/null
 wait_for 120 "서버 기동" sh -c "docker logs $APP 2>&1 | grep -q 'Started AiManagerServerApplication'" \
   || { docker logs "$APP" 2>&1 | tail -30; exit 1; }
 
