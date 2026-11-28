@@ -113,6 +113,41 @@ class ChatPromptCacheTest {
     }
 
     @Test
+    fun `서버 기록이 들어간 대화에서도 다음 턴 요청의 앞부분이 같다`() {
+        val first = chat.prepare(null, "30분 달렸어")
+        messageService.streamsInOrder(
+            chatStream {
+                start()
+                toolUse("log_activity", mapOf("description" to "달리기", "category" to "EXERCISE", "minutes" to 30))
+                end("tool_use")
+            },
+            chatStream { start(); text("기록했어요."); end("end_turn") },
+        )
+        chat.respond(first) { }
+
+        val second = chat.prepare(first.conversationId, "둘째 질문")
+        val secondRequests = messageService.streamsInOrder(chatStream { start(); text("둘째 답"); end("end_turn") })
+        chat.respond(second) { }
+        val third = chat.prepare(first.conversationId, "셋째 질문")
+        val thirdRequests = messageService.streamsInOrder(chatStream { start(); text("셋째 답"); end("end_turn") })
+        chat.respond(third) { }
+
+        val secondSent = secondRequests.single()
+        val thirdSent = thirdRequests.single()
+        val cachedUpTo = secondSent.messages().indexOfFirst { it.cached() }
+        assertAll(
+            // [첫 질문, 답, 서버 기록, 둘째 질문(캐시 지점), 맥락]
+            { assertEquals(listOf(MessageParam.Role.USER, MessageParam.Role.ASSISTANT, MessageParam.Role.SYSTEM, MessageParam.Role.USER, MessageParam.Role.SYSTEM), secondSent.messages().map { it.role() }) },
+            {
+                assertEquals(
+                    secondSent.messages().take(cachedUpTo + 1).map { it.role() to it.text() },
+                    thirdSent.messages().take(cachedUpTo + 1).map { it.role() to it.text() },
+                )
+            },
+        )
+    }
+
+    @Test
     fun `도구 라운드에서는 맥락 뒤에 도구 호출과 결과가 이어진다`() {
         val prepared = chat.prepare(null, "기억해줘: 나는 아침형이야")
         val sent = messageService.streamsInOrder(
