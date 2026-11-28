@@ -46,15 +46,15 @@ private const val SYSTEM_PROMPT = """
 
 /** [서버 기록]을 다시 보낼 때만 붙이는 지시 */
 private const val ACTIONS_PROMPT = """
-이전 답변 바로 뒤의 [서버 기록]은 그 답변에서 서버가 실제로 실행한 작업이야. 답변에 직접 쓰지 마.
+이전 답변 바로 앞의 [서버 기록]은 그 답변에서 서버가 실제로 실행한 작업이야. 답변에 직접 쓰지 마.
 [서버 기록]이 없는 예전 답변도 하지 않았다고 단정하지 말고, 필요하면 조회 도구로 확인해.
 """
 
 /** 캐시 유지 5분. 한 턴의 도구 라운드와 연달아 주고받는 대화가 읽는다 */
 private val CACHE: CacheControlEphemeral = CacheControlEphemeral.builder().ttl(CacheControlEphemeral.Ttl.TTL_5M).build()
 
-/** 이전 답변 바로 뒤의 system 메시지로 모델에게 보여 주는 실행 기록의 머리말 */
-private const val ACTIONS_HEADER = "[서버 기록: 바로 앞 답변에서 실제로 실행한 작업]"
+/** 이전 답변 바로 앞의 system 메시지로 모델에게 보여 주는 실행 기록의 머리말 */
+private const val ACTIONS_HEADER = "[서버 기록: 바로 다음 답변에서 실제로 실행한 작업]"
 
 /** 모델이 머리말을 흉내 내 답변 앞에 쓴 기록 블록 (머리말 줄과 이어지는 "- " 목록) */
 private val ECHOED_RECORD = Regex("""^\s*\[서버 기록[^\]\n]*\]\n(?:- [^\n]*\n)*\s*""")
@@ -494,8 +494,9 @@ class ChatService(
                 prepared.history.forEachIndexed { i, message ->
                     when {
                         message.role != "user" -> {
+                            // 대화 중간 system 메시지는 user 메시지 바로 뒤에만 올 수 있다(아니면 400). 그래서 답변 앞, 질문 뒤에 둔다
+                            if (i > 0 && prepared.history[i - 1].role == "user") actionsNote(message)?.let { addSystemMessage(it) }
                             addAssistantMessage(message.content)
-                            actionsNote(message)?.let { addSystemMessage(it) }
                         }
                         i == prepared.history.lastIndex -> addUserMessageOfBlockParams(
                             listOf(ContentBlockParam.ofText(TextBlockParam.builder().text(message.content).cached().build()))
@@ -512,7 +513,7 @@ class ChatService(
 
     /**
      * 답변 글만 다시 보내면 모델은 "등록했어요" 같은 말의 근거를 보지 못해 지어낸 말로 여기고 정정한다.
-     * 실제로 실행한 작업을 답변 바로 뒤의 system 메시지로 보여 준다.
+     * 실제로 실행한 작업을 답변 바로 앞(질문 뒤)의 system 메시지로 보여 준다.
      * 답변 글 안에 넣으면 모델이 자기 답변 형식으로 알고 머리말을 따라 쓴다(11-28 측정, 5번 중 1번)
      */
     private fun actionsNote(message: ChatMessage): String? =

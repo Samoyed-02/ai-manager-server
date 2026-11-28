@@ -131,7 +131,7 @@ class ChatActionToolsTest {
     }
 
     @Test
-    fun `실행한 작업을 답변과 함께 저장하고 다음 요청에서 답변 바로 뒤에 서버 기록으로 보여 준다`() {
+    fun `실행한 작업을 답변과 함께 저장하고 다음 요청에서 답변 바로 앞에 서버 기록으로 보여 준다`() {
         val first = chat.prepare(null, "오늘 30분 달렸어")
         messageService.streamsInOrder(
             chatStream {
@@ -155,7 +155,7 @@ class ChatActionToolsTest {
         val history = sent.single().messages()
         val answerAt = history.indexOfFirst { it.role().asString() == "assistant" }
         val replayed = history[answerAt].content().asString()
-        val note = history[answerAt + 1]
+        val note = history[answerAt - 1]
         assertAll(
             { assertEquals("달리기 30분을 기록했어요.", saved.content) },
             { assertEquals("활동 기록: 달리기 30분", actions[0]) },
@@ -164,10 +164,10 @@ class ChatActionToolsTest {
             // 실패는 성공으로 오해하지 않게 사유와 함께 남긴다
             { assertTrue(actions[2].startsWith("실패: create_routine ("), actions[2]) },
             { assertEquals(3, actions.size) },
-            // 답변 글은 그대로 두고, 기록은 바로 뒤의 system 메시지로 보낸다. 답변 안에 있으면 모델이 머리말을 따라 쓴다
+            // 답변 글은 그대로 두고, 기록은 답변 바로 앞(질문 뒤)의 system 메시지로 보낸다. 답변 안에 있으면 모델이 머리말을 따라 쓴다
             { assertEquals("달리기 30분을 기록했어요.", replayed) },
             { assertEquals("system", note.role().asString()) },
-            { assertEquals("[서버 기록: 바로 앞 답변에서 실제로 실행한 작업]\n- " + actions.joinToString("\n- "), note.content().asString()) },
+            { assertEquals("[서버 기록: 바로 다음 답변에서 실제로 실행한 작업]\n- " + actions.joinToString("\n- "), note.content().asString()) },
         )
     }
 
@@ -175,7 +175,7 @@ class ChatActionToolsTest {
     fun `모델이 답변 앞에 서버 기록을 흉내 내 쓰면 지우고 저장한다`() {
         val echoed = chat.prepare(null, "디카페인만 마셔. 기억해")
         messageService.streamsInOrder(
-            chatStream { start(); text("[서버 기록: 바로 앞 답변에서 실제로 실행한 작업]\\n- 기억 저장: 디카페인\\n기억해 뒀어요."); end("end_turn") },
+            chatStream { start(); text("[서버 기록: 바로 다음 답변에서 실제로 실행한 작업]\\n- 기억 저장: 디카페인\\n기억해 뒀어요."); end("end_turn") },
         )
         chat.respond(echoed) { }
 
