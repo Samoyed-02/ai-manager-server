@@ -159,3 +159,34 @@ class ChatPromptCacheFallbackTest {
         )
     }
 }
+
+/** 캐시를 끄면 캐시 지점만 빠지고 나머지 요청 구성은 같다. 실제 호출로 캐시 효과를 비교할 때 쓴다 */
+@SpringBootTest(properties = ["claude.prompt-cache=false"])
+@Import(TestcontainersConfiguration::class)
+class ChatPromptCacheDisabledTest {
+
+    @MockitoBean(answers = Answers.RETURNS_SELF)
+    lateinit var client: AnthropicClient
+
+    @Autowired lateinit var chat: ChatService
+
+    private val messageService: MessageService = mock(MessageService::class.java)
+
+    @Test
+    fun `캐시를 끄면 요청 어디에도 캐시 지점이 없다`() {
+        `when`(client.messages()).thenReturn(messageService)
+        val prepared = chat.prepare(null, "안녕")
+        val sent = messageService.streamsInOrder(chatStream { start(); text("안녕하세요"); end("end_turn") })
+        chat.respond(prepared) { }
+        val params: MessageCreateParams = sent.single()
+
+        assertAll(
+            { assertFalse(params.cacheControl().isPresent) },
+            { assertFalse(params.system().get().asTextBlockParams().any { it.cacheControl().isPresent }) },
+            { assertFalse(params.messages().any { it.cached() }) },
+            // 메시지 구성은 캐시를 켰을 때와 같다: 질문, 그 뒤 맥락
+            { assertEquals(listOf(MessageParam.Role.USER, MessageParam.Role.SYSTEM), params.messages().map { it.role() }) },
+            { assertEquals("안녕", params.messages()[0].text()) },
+        )
+    }
+}

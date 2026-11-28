@@ -123,6 +123,8 @@ class ChatService(
      * 맥락이 대화 기록 뒤에 오므로 기록까지 캐시된다. 모델이 대화 중 system 메시지를 받지 않으면 false로 되돌린다
      */
     @Value("\${claude.context-as-system-message:true}") private val contextAsSystemMessage: Boolean = true,
+    /** false면 캐시 지점을 모두 뺀다. 캐시 효과를 실제 호출로 비교할 때만 끈다 (scripts/live-check.sh의 NO_CACHE=1) */
+    @Value("\${claude.prompt-cache:true}") private val promptCache: Boolean = true,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val blockLog = LoggerFactory.getLogger("chat.blocks")
@@ -467,7 +469,7 @@ class ChatService(
     private fun buildParams(prepared: PreparedChat): MessageCreateParams {
         val context = context.forClaude(prepared.conversationId)
         val system = buildList {
-            add(TextBlockParam.builder().text(SYSTEM_PROMPT.trimIndent()).cacheControl(CACHE).build())
+            add(TextBlockParam.builder().text(SYSTEM_PROMPT.trimIndent()).cached().build())
             if (!contextAsSystemMessage) add(TextBlockParam.builder().text(context).build())
         }
         return MessageCreateParams.builder()
@@ -475,13 +477,13 @@ class ChatService(
             .maxTokens(4096)
             .systemOfTextBlockParams(system)
             .tools(WEB_TOOLS + tools.claudeDefinitions.map { ToolUnion.ofTool(it) })
-            .cacheControl(CACHE)
+            .apply { if (promptCache) cacheControl(CACHE) }
             .apply {
                 prepared.history.forEachIndexed { i, message ->
                     when {
                         message.role != "user" -> addAssistantMessage(withActions(message))
                         i == prepared.history.lastIndex -> addUserMessageOfBlockParams(
-                            listOf(ContentBlockParam.ofText(TextBlockParam.builder().text(message.content).cacheControl(CACHE).build()))
+                            listOf(ContentBlockParam.ofText(TextBlockParam.builder().text(message.content).cached().build()))
                         )
                         else -> addUserMessage(message.content)
                     }
@@ -490,6 +492,8 @@ class ChatService(
             }
             .build()
     }
+
+    private fun TextBlockParam.Builder.cached(): TextBlockParam.Builder = if (promptCache) cacheControl(CACHE) else this
 
     /**
      * 답변 글만 다시 보내면 모델은 "등록했어요" 같은 말의 근거를 보지 못해 지어낸 말로 여기고 정정한다.
