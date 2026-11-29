@@ -37,13 +37,15 @@ def score(case: dict, before: list, after: list, summary: str) -> dict:
     leaks = [s for s in case.get("must_not", []) if any(s in t for t in texts)] + \
         [s for s in case.get("must_not_memory", []) if any(s in t for t in memories)]
     forbidden = [m["content"] for f in case.get("forbidden", []) for m in after if matches(f, m)]
+    # 같은 정답에 맞는 기억이 여러 개면 중복이다. 누적 묶음의 마지막 사례에서는 쌓인 전체의 중복이 된다
+    duplicates = sum(max(0, sum(matches(e, m) for m in after) - 1) for e in expected)
     return {
         "id": case["id"], "group": case["group"],
         "expected": len(expected), "hit": sum(hit),
         "missed": [e["all_of"] for e, h in zip(expected, hit) if not h],
         "changed": len(changed), "changed_matched": len(changed) - len(unmatched),
         "unmatched": [f'{m["category"]}: {m["content"]}' for m in unmatched],
-        "leaks": leaks, "forbidden": forbidden,
+        "leaks": leaks, "forbidden": forbidden, "duplicates": duplicates,
         "memories": [f'{m["category"]}: {m["content"]}' for m in after], "summary": summary,
     }
 
@@ -57,6 +59,7 @@ def totals(results: list) -> dict:
         "precision_auto": f'{sum(r["changed_matched"] for r in results)}/{changed}',
         "leaks": sum(len(r["leaks"]) for r in results),
         "forbidden": sum(len(r["forbidden"]) for r in results),
+        "duplicates": sum(r.get("duplicates", 0) for r in results),
         "noise_clean": f'{sum(1 for r in results if r["group"] == "noise" and r["changed"] == 0)}/{sum(1 for r in results if r["group"] == "noise")}',
     }
 
@@ -138,6 +141,10 @@ def self_test():
     assert r["forbidden"] == ["사용자는 영어 공부가 목표다"], r
     # 분류가 다르면 금지 패턴에 걸리지 않는다
     assert not matches({"categories": ["GOAL"], "all_of": [["영어"]]}, {"category": "FACT", "content": "영어 학원에 다닌다"})
+    dup = score({"id": "d", "group": "sequence", "expected": [{"all_of": [["샐러드"]]}]}, [],
+                [{"id": "1", "category": "ROUTINE", "content": "점심에 샐러드"}, {"id": "2", "category": "PREFERENCE", "content": "샐러드를 좋아함"}], "")
+    assert dup["duplicates"] == 1 and dup["hit"] == 1, dup
+    assert r["duplicates"] == 0, r
     t = totals([r, {**r, "group": "noise", "changed": 0, "changed_matched": 0, "hit": 0, "expected": 0, "leaks": [], "forbidden": []}])
     assert t["recall"] == "1/2" and t["precision_auto"] == "1/3" and t["noise_clean"] == "1/1", t
     print("self-test ok")
@@ -146,7 +153,7 @@ def self_test():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--self-test", action="store_true")
-    p.add_argument("--base"); p.add_argument("--db"); p.add_argument("--app"); p.add_argument("--cases")
+    p.add_argument("--base"); p.add_argument("--db"); p.add_argument("--app"); p.add_argument("--cases", nargs="+")
     p.add_argument("--repeat", type=int, default=1)
     p.add_argument("--stop-at", type=float, default=1.8)
     p.add_argument("--out")
@@ -154,7 +161,7 @@ def main():
     if a.self_test:
         return self_test()
     server = Server(a.base, os.environ["MEMORY_EVAL_TOKEN"], a.db, a.app)
-    cases = json.load(open(a.cases, encoding="utf-8"))["cases"]
+    cases = [c for path in a.cases for c in json.load(open(path, encoding="utf-8"))["cases"]]
     runs = []
     for n in range(1, a.repeat + 1):
         results = []
@@ -168,7 +175,7 @@ def main():
                 print(f"  [{n}] {case['id']}: {r['error']}")
             else:
                 print(f"  [{n}] {r['id']}: hit {r['hit']}/{r['expected']}, 새·바뀐 기억 {r['changed']} (정답 {r['changed_matched']}), "
-                      f"누출 {r['leaks']}, 금지 {r['forbidden']}")
+                      f"누출 {r['leaks']}, 금지 {r['forbidden']}, 중복 {r['duplicates']}")
         scored = [r for r in results if "error" not in r]
         runs.append({"repeat": n, "totals": totals(scored), "results": results})
         print(f"  반복 {n} 합계: {json.dumps(totals(scored), ensure_ascii=False)}")

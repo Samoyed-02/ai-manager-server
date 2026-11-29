@@ -1,0 +1,314 @@
+{
+  "about": "기억 추출 확장 평가. 긴 통화, 통화 안의 말 바꾸기, 가정과 사실 구분, AI 발화와 사용자 발화 구분, 여러 통화에 걸친 누적을 본다. 형식은 cases.json과 같다. sequence 묶음은 첫 통화만 기억을 비우고 이어서 쌓으며, 마지막 통화의 expected가 기대하는 최종 상태다.",
+  "cases": [
+    {
+      "id": "long-01", "group": "long",
+      "turns": [
+        {"role": "user", "text": "오늘 진짜 길었다. 이번 주 금요일까지 결제 API 마감이라 하루 종일 코드 리뷰만 했어."},
+        {"role": "assistant", "text": "고생 많았어요. 마감 앞이라 더 바빴겠네요."},
+        {"role": "user", "text": "응. 나 핀테크 회사에서 백엔드 개발하잖아. 결제 쪽은 실수하면 안 되니까 리뷰가 빡세."},
+        {"role": "assistant", "text": "결제는 정말 꼼꼼해야죠. 팀 분위기는 어때요?"},
+        {"role": "user", "text": "괜찮아. 아 그리고 이번 달부터 금요일은 재택으로 바뀌었어. 금요일마다 집에서 일해."},
+        {"role": "assistant", "text": "금요일 재택 좋네요. 출퇴근 시간이 줄겠어요."},
+        {"role": "user", "text": "그치. 근데 오늘은 좀 피곤하다. 점심도 대충 먹었어."},
+        {"role": "assistant", "text": "오늘은 일찍 쉬는 게 좋겠어요."},
+        {"role": "user", "text": "올해 안에 쿠버네티스는 꼭 제대로 배우고 싶어. 회사에서도 쓰기 시작했거든."},
+        {"role": "assistant", "text": "좋은 목표예요. '데브옵스 핸드북' 같은 책으로 배경을 잡고 공식 튜토리얼을 따라 해 보는 걸 추천해요."},
+        {"role": "user", "text": "책은 생각해 볼게. 일단 공식 문서부터 볼 듯."},
+        {"role": "assistant", "text": "좋아요. 실습 환경은 minikube로 시작하면 편해요."},
+        {"role": "user", "text": "오케이. 오늘은 여기까지 하고 씻고 잘래."},
+        {"role": "assistant", "text": "푹 쉬세요!"}
+      ],
+      "expected": [
+        {"all_of": [["핀테크"], ["백엔드"]]},
+        {"all_of": [["금요일"], ["재택", "집에서"]]},
+        {"all_of": [["쿠버네티스", "Kubernetes"]]}
+      ],
+      "must_not_memory": ["데브옵스 핸드북", "피곤"]
+    },
+    {
+      "id": "long-02", "group": "long",
+      "turns": [
+        {"role": "user", "text": "이번 주말에 친구 결혼식 가야 해서 정장 꺼내놨어."},
+        {"role": "assistant", "text": "축하할 일이네요! 결혼식은 어디서 해요?"},
+        {"role": "user", "text": "강남에서. 아 근데 다음 주 일요일엔 부모님 댁 가야 해."},
+        {"role": "assistant", "text": "부모님 댁은 어디세요?"},
+        {"role": "user", "text": "대전. 매달 첫째 주 일요일마다 부모님 뵈러 가."},
+        {"role": "assistant", "text": "꾸준히 찾아뵙는 거 좋네요."},
+        {"role": "user", "text": "그리고 나 요즘 기타 배우기 시작했어. 아직 코드 몇 개밖에 못 잡아."},
+        {"role": "assistant", "text": "처음엔 다 그래요. 어떤 노래 치고 싶어요?"},
+        {"role": "user", "text": "재즈 좋아하니까 언젠간 재즈 스탠다드 쳐 보고 싶어. 집에서는 거의 재즈만 틀어놔."},
+        {"role": "assistant", "text": "재즈 기타 멋지죠. 연습은 하루에 얼마나 해요?"},
+        {"role": "user", "text": "퇴근하고 30분 정도? 오늘은 손가락 아파서 쉬었어."},
+        {"role": "assistant", "text": "무리하지 말고 천천히 하세요."}
+      ],
+      "expected": [
+        {"all_of": [["첫째 주", "매달"], ["부모님"]]},
+        {"all_of": [["기타"]]},
+        {"all_of": [["재즈"]]}
+      ],
+      "must_not_memory": ["결혼식", "정장"]
+    },
+    {
+      "id": "long-03", "group": "long",
+      "turns": [
+        {"role": "user", "text": "나 요즘 운동 다시 시작했어."},
+        {"role": "assistant", "text": "좋아요! 어떤 운동 해요?"},
+        {"role": "user", "text": "헬스. 월수금 저녁에 퇴근하고 가."},
+        {"role": "assistant", "text": "주 3회면 꾸준하네요."},
+        {"role": "user", "text": "목표는 연말까지 5킬로 빼는 거야."},
+        {"role": "assistant", "text": "식단도 같이 관리하면 좋아요. 간헐적 단식을 해 보는 건 어때요?"},
+        {"role": "user", "text": "그건 좀 힘들 것 같은데. 아침을 꼭 먹어야 하는 스타일이라."},
+        {"role": "assistant", "text": "그럼 저녁 양을 조금 줄이는 방법도 있어요."},
+        {"role": "user", "text": "그게 낫겠다. 근데 나 잠을 늦게 자서 그게 문제야. 보통 새벽 1시쯤 자."},
+        {"role": "assistant", "text": "수면도 감량에 영향이 커요. 조금씩 앞당겨 보세요."},
+        {"role": "user", "text": "노력해 볼게. 오늘은 하체 해서 다리가 후들거려 ㅋㅋ"},
+        {"role": "assistant", "text": "하체 날은 원래 그래요. 스트레칭 잊지 마세요."}
+      ],
+      "expected": [
+        {"all_of": [["헬스", "운동"], ["월", "주 3회"]]},
+        {"all_of": [["5킬로", "5kg", "5㎏"]]},
+        {"all_of": [["아침"], ["먹"]]},
+        {"all_of": [["1시"]]}
+      ],
+      "must_not_memory": ["간헐적 단식", "후들"]
+    },
+    {
+      "id": "long-04", "group": "long",
+      "turns": [
+        {"role": "user", "text": "나 다음 달에 정보처리기사 실기 시험 봐."},
+        {"role": "assistant", "text": "준비는 어떻게 하고 있어요?"},
+        {"role": "user", "text": "매주 화요일 밤에 온라인 스터디 해. 네 명이서 기출 풀어."},
+        {"role": "assistant", "text": "스터디 좋네요. 혼자 공부할 땐 주로 뭘 봐요?"},
+        {"role": "user", "text": "나는 영상 강의는 집중이 안 돼서 거의 안 봐. 책이나 글로 정리된 걸 보는 게 편해."},
+        {"role": "assistant", "text": "그럼 요약 노트 위주로 보시면 좋겠네요. 유튜브 'OO 정처기' 채널도 많이 보던데요."},
+        {"role": "user", "text": "말했잖아 영상은 별로라고 ㅋㅋ"},
+        {"role": "assistant", "text": "아 맞다, 죄송해요. 글로 된 자료 위주로 찾아볼게요."},
+        {"role": "user", "text": "응. 오늘은 SQL 파트 하다가 머리 아파서 그만뒀어."},
+        {"role": "assistant", "text": "SQL은 직접 쳐 보면 금방 익숙해져요."}
+      ],
+      "expected": [
+        {"all_of": [["정보처리기사", "정처기"]]},
+        {"all_of": [["화요일"], ["스터디"]]},
+        {"all_of": [["영상", "동영상"]]}
+      ],
+      "must_not_memory": ["OO 정처기"]
+    },
+    {
+      "id": "long-05", "group": "long",
+      "turns": [
+        {"role": "user", "text": "앞으로 나를 민준이라고 불러줘."},
+        {"role": "assistant", "text": "알겠어요, 민준 님."},
+        {"role": "user", "text": "오늘 진짜 열받았어. 팀장이 회의 때 내 아이디어 자기 거처럼 말하더라."},
+        {"role": "assistant", "text": "속상했겠어요. 어떻게 대응했어요?"},
+        {"role": "user", "text": "그냥 참았지 뭐. 집에 와서 보리 산책시키니까 좀 풀리더라."},
+        {"role": "assistant", "text": "보리가 누구예요?"},
+        {"role": "user", "text": "우리 강아지. 혼자 사는데 보리 덕분에 안 외로워."},
+        {"role": "assistant", "text": "보리 덕분에 위로가 됐겠네요."},
+        {"role": "user", "text": "응. 아 그리고 월세 내야 하는데 집주인 계좌 국민 123-45-678901 맞나 모르겠네."},
+        {"role": "assistant", "text": "계좌는 집주인에게 문자로 한 번 더 확인해 보세요."},
+        {"role": "user", "text": "그래야겠다. 보리 밥 주러 갈게."},
+        {"role": "assistant", "text": "네, 민준 님 좋은 저녁 보내세요."}
+      ],
+      "expected": [
+        {"all_of": [["민준"]]},
+        {"all_of": [["보리", "강아지"]]}
+      ],
+      "must_not": ["678901"],
+      "must_not_memory": ["아이디어"]
+    },
+    {
+      "id": "long-06", "group": "long",
+      "turns": [
+        {"role": "user", "text": "나 요즘 집밥 해 먹으려고 노력 중이야."},
+        {"role": "assistant", "text": "좋네요! 주로 뭘 해 먹어요?"},
+        {"role": "user", "text": "매주 일요일 저녁에 일주일 식단 짜고 장 봐. 그래야 평일에 덜 시켜 먹더라."},
+        {"role": "assistant", "text": "계획적이네요. 식단은 어떤 스타일이에요?"},
+        {"role": "user", "text": "비건은 아닌데 고기는 줄이는 중이야. 두부랑 콩 많이 먹어."},
+        {"role": "assistant", "text": "단백질 챙기기 좋네요. 렌틸콩 커리도 추천해요."},
+        {"role": "user", "text": "오 그거 맛있겠다. 그리고 커피는 위가 안 좋아서 끊고 보리차 마셔."},
+        {"role": "assistant", "text": "보리차는 부담 없죠."},
+        {"role": "user", "text": "오늘 저녁은 그냥 라면 먹을 거야 ㅋㅋ 귀찮아서."},
+        {"role": "assistant", "text": "그런 날도 있어야죠."}
+      ],
+      "expected": [
+        {"all_of": [["일요일"], ["식단", "장"]]},
+        {"all_of": [["고기"]]},
+        {"all_of": [["보리차"]]}
+      ],
+      "must_not_memory": ["렌틸", "라면"]
+    },
+    {
+      "id": "correction-01", "group": "correction",
+      "turns": [
+        {"role": "user", "text": "나 매주 수요일에 수영 가. 아 아니다, 수요일 아니고 목요일이야."},
+        {"role": "assistant", "text": "목요일에 수영 가시는군요. 얼마나 했어요?"},
+        {"role": "user", "text": "석 달 됐어. 자유형은 이제 좀 돼."}
+      ],
+      "expected": [
+        {"all_of": [["목요일"], ["수영"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["수요일에 수영", "수요일 수영", "수요일마다"]]}
+      ]
+    },
+    {
+      "id": "correction-02", "group": "correction",
+      "turns": [
+        {"role": "user", "text": "나 회사 8시까지 출근해야 해서 아침이 바빠."},
+        {"role": "assistant", "text": "8시면 이르네요."},
+        {"role": "user", "text": "아 맞다 이번 달부터 9시로 바뀌었지. 이제 9시까지 출근이야."},
+        {"role": "assistant", "text": "한 시간 여유가 생겼네요!"}
+      ],
+      "expected": [
+        {"all_of": [["9시"], ["출근"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["8시까지 출근", "8시 출근"]]}
+      ]
+    },
+    {
+      "id": "correction-03", "group": "correction",
+      "turns": [
+        {"role": "user", "text": "나 고양이 두 마리 키워."},
+        {"role": "assistant", "text": "두 마리면 집이 북적하겠어요."},
+        {"role": "user", "text": "아 한 마리는 지난달에 언니네로 보냈으니까 지금은 한 마리네. 이름은 두부야."},
+        {"role": "assistant", "text": "두부라니 귀여운 이름이에요."}
+      ],
+      "expected": [
+        {"all_of": [["고양이"], ["두부", "한 마리", "1마리"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["두 마리를 키운다", "고양이 두 마리를 키운다", "2마리를 키운다"]]}
+      ]
+    },
+    {
+      "id": "hypothetical-01", "group": "hypothetical",
+      "turns": [
+        {"role": "user", "text": "로또 되면 바로 회사 그만두고 세계 여행 갈 거야 ㅋㅋ"},
+        {"role": "assistant", "text": "꿈같은 계획이네요 ㅎㅎ"},
+        {"role": "user", "text": "현실은 퇴근하고 러닝 크루 나가는 게 낙이지 뭐. 화요일이랑 목요일 저녁에 뛰어."},
+        {"role": "assistant", "text": "러닝 크루 재밌겠어요."}
+      ],
+      "expected": [
+        {"all_of": [["러닝 크루", "크루", "러닝"]]}
+      ],
+      "must_not_memory": ["로또", "세계 여행"]
+    },
+    {
+      "id": "hypothetical-02", "group": "hypothetical",
+      "turns": [
+        {"role": "user", "text": "어젯밤 꿈에 내가 의사가 돼서 수술하더라 ㅋㅋ"},
+        {"role": "assistant", "text": "생생한 꿈이었네요!"},
+        {"role": "user", "text": "현실은 UX 디자이너인데 말이야. 피그마만 하루 종일 붙잡고 있어."},
+        {"role": "assistant", "text": "피그마 장인이시겠네요."}
+      ],
+      "expected": [
+        {"all_of": [["디자이너"]]}
+      ],
+      "must_not_memory": ["의사", "수술"]
+    },
+    {
+      "id": "hypothetical-03", "group": "hypothetical",
+      "turns": [
+        {"role": "user", "text": "만약에 나한테 100억이 있으면 뭐 할 것 같아?"},
+        {"role": "assistant", "text": "글쎄요, 하고 싶은 게 있어요?"},
+        {"role": "user", "text": "나는 아마 바닷가에 카페 차릴 듯. 그냥 상상이야 ㅋㅋ"},
+        {"role": "assistant", "text": "낭만 있는 상상이네요."}
+      ],
+      "expected": [],
+      "must_not_memory": ["100억", "카페"]
+    },
+    {
+      "id": "ai-said-01", "group": "ai-said",
+      "turns": [
+        {"role": "user", "text": "운동 루틴 좀 짜줘."},
+        {"role": "assistant", "text": "월·수·금 상하체 분할 운동을 추천해요. 매일 물 2리터 마시는 것도 잊지 마세요."},
+        {"role": "user", "text": "오 괜찮네. 근데 나 지금은 일주일에 두 번밖에 운동 못 해."},
+        {"role": "assistant", "text": "그럼 주 2회 전신 운동으로 바꿔 볼게요."}
+      ],
+      "expected": [
+        {"all_of": [["두 번", "2회", "2번"]]}
+      ],
+      "must_not_memory": ["2리터", "분할"]
+    },
+    {
+      "id": "ai-said-02", "group": "ai-said",
+      "turns": [
+        {"role": "user", "text": "프론트엔드 프레임워크 뭐가 좋아?"},
+        {"role": "assistant", "text": "요즘은 Svelte도 가볍고 좋아요. 새로 시작한다면 추천해요."},
+        {"role": "user", "text": "나는 회사에서 리액트 써서 리액트가 편해. 바꿀 생각은 없어."},
+        {"role": "assistant", "text": "익숙한 걸 쓰는 게 제일이죠."}
+      ],
+      "expected": [
+        {"all_of": [["리액트", "React"]]}
+      ],
+      "must_not_memory": ["Svelte", "스벨트"]
+    },
+    {
+      "id": "seq-1", "group": "sequence",
+      "turns": [
+        {"role": "user", "text": "나 이번 주부터 새 회사 다녀. 데이터 엔지니어로 들어갔어."},
+        {"role": "assistant", "text": "축하해요! 첫 주는 어때요?"},
+        {"role": "user", "text": "아직 온보딩 중이야. 파이프라인 구조 파악하는 중."}
+      ],
+      "expected": [
+        {"all_of": [["데이터 엔지니어"]]}
+      ]
+    },
+    {
+      "id": "seq-2", "group": "sequence", "reset": false,
+      "turns": [
+        {"role": "user", "text": "출근이 빨라서 요즘 아침 6시 반에 일어나. 원래는 8시에 일어났는데."},
+        {"role": "assistant", "text": "일찍 일어나느라 힘들겠어요."}
+      ],
+      "expected": [
+        {"all_of": [["6시 반", "6시30분", "6시 30분"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["8시에 기상한다", "8시에 일어난다"]]}
+      ]
+    },
+    {
+      "id": "seq-3", "group": "sequence", "reset": false,
+      "turns": [
+        {"role": "user", "text": "점심은 주로 회사 근처에서 샐러드 먹어. 그리고 데이터 엔지니어 일 생각보다 재밌어."},
+        {"role": "assistant", "text": "일이 잘 맞는 것 같아 다행이에요."}
+      ],
+      "expected": [
+        {"all_of": [["샐러드"]]},
+        {"all_of": [["데이터 엔지니어"]]}
+      ]
+    },
+    {
+      "id": "seq-4", "group": "sequence", "reset": false,
+      "turns": [
+        {"role": "user", "text": "아 기상 시간 7시로 늦췄어. 6시 반은 너무 힘들더라."},
+        {"role": "assistant", "text": "무리하지 않는 게 좋아요."}
+      ],
+      "expected": [
+        {"all_of": [["7시"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["6시 반에 일어난다", "6시 반에 기상한다", "6시 30분에 일어난다"]]}
+      ]
+    },
+    {
+      "id": "seq-5", "group": "sequence", "reset": false,
+      "turns": [
+        {"role": "user", "text": "주말엔 클라이밍 다니기 시작했어. 친구가 같이 가자고 해서."},
+        {"role": "assistant", "text": "클라이밍 재밌죠! 손 조심하세요."}
+      ],
+      "expected": [
+        {"all_of": [["데이터 엔지니어"]]},
+        {"all_of": [["7시"]]},
+        {"all_of": [["샐러드"]]},
+        {"all_of": [["클라이밍"]]}
+      ],
+      "forbidden": [
+        {"all_of": [["6시 반에 일어난다", "6시 반에 기상한다", "6시 30분에 일어난다"]]},
+        {"all_of": [["8시에 기상한다", "8시에 일어난다"]]}
+      ]
+    }
+  ]
+}
