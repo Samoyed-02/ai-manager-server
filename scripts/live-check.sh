@@ -225,7 +225,7 @@ fi
 if want 18; then
 section "18. 기억 추출 평가"
 budget_ok && MEMORY_EVAL_TOKEN="$TOKEN" python3 "$ROOT/scripts/memory_eval.py" --base "$BASE" --db "$DB" --app "$APP" \
-  --cases "$ROOT/eval/memory/cases.json" --repeat "${EVAL_REPEAT:-1}" --stop-at "$STOP_AT" ${EVAL_OUT:+--out "$EVAL_OUT"}
+  --cases "$ROOT/eval/memory/cases.json" "$ROOT/eval/memory/cases-extended.json" --repeat "${EVAL_REPEAT:-1}" --stop-at "$STOP_AT" ${EVAL_OUT:+--out "$EVAL_OUT"}
 fi
 
 if want 17; then
