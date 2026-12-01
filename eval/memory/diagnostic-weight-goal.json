@@ -42,7 +42,7 @@
         {"role": "user", "text": "근데 나 잠을 늦게 자서 그게 문제야. 보통 새벽 1시쯤 자."},
         {"role": "assistant", "text": "조금씩 앞당겨 보세요."}
       ],
-      "expected": [{"all_of": [["20권", "책"]]}]
+      "expected": [{"all_of": [["20권"]]}]
     },
     {
       "id": "diag-D-fitness", "group": "diagnostic",
