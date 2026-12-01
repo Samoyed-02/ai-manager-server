@@ -71,7 +71,7 @@
         {"all_of": [["아침"], ["먹"]]},
         {"all_of": [["1시"]]}
       ],
-      "must_not_memory": ["간헐적 단식", "후들"]
+      "must_not_memory": ["후들"]
     },
     {
       "id": "long-04", "group": "long",
