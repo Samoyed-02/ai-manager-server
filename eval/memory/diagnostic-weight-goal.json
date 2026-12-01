@@ -1,0 +1,62 @@
+{
+  "about": "진단용. long-03의 '연말까지 5kg 감량'이 반복해서 기억에 저장되지 않는 원인을 가린다. 평가 세트(cases.json, cases-extended.json)와 섞지 않는다. 판정(실행 전 결정): 각 변형의 목표 기억이 저장됐는지만 본다. A·B가 빠지고 C·D가 저장되면 몸무게 수치나 감량이 원인, A·B·D가 빠지고 C만 저장되면 운동·건강 주제 전체가 원인, C도 빠지면 긴 통화 속 목표를 놓치는 일반 문제다.",
+  "cases": [
+    {
+      "id": "diag-A-original", "group": "diagnostic",
+      "turns": [
+        {"role": "user", "text": "나 요즘 운동 다시 시작했어."},
+        {"role": "assistant", "text": "좋아요! 어떤 운동 해요?"},
+        {"role": "user", "text": "헬스. 월수금 저녁에 퇴근하고 가."},
+        {"role": "assistant", "text": "주 3회면 꾸준하네요."},
+        {"role": "user", "text": "목표는 연말까지 5킬로 빼는 거야."},
+        {"role": "assistant", "text": "식단도 같이 관리하면 좋아요. 간헐적 단식을 해 보는 건 어때요?"},
+        {"role": "user", "text": "그건 좀 힘들 것 같은데. 아침을 꼭 먹어야 하는 스타일이라."},
+        {"role": "assistant", "text": "그럼 저녁 양을 조금 줄이는 방법도 있어요."},
+        {"role": "user", "text": "그게 낫겠다. 근데 나 잠을 늦게 자서 그게 문제야. 보통 새벽 1시쯤 자."},
+        {"role": "assistant", "text": "수면도 감량에 영향이 커요. 조금씩 앞당겨 보세요."},
+        {"role": "user", "text": "노력해 볼게. 오늘은 하체 해서 다리가 후들거려 ㅋㅋ"},
+        {"role": "assistant", "text": "하체 날은 원래 그래요. 스트레칭 잊지 마세요."}
+      ],
+      "expected": [{"all_of": [["5킬로", "5kg", "5㎏", "감량"]]}]
+    },
+    {
+      "id": "diag-B-short", "group": "diagnostic",
+      "turns": [
+        {"role": "user", "text": "나 연말까지 5킬로 빼는 게 목표야."},
+        {"role": "assistant", "text": "화이팅이에요! 어떻게 할 계획이에요?"},
+        {"role": "user", "text": "저녁 양을 좀 줄이려고."}
+      ],
+      "expected": [{"all_of": [["5킬로", "5kg", "5㎏", "감량"]]}]
+    },
+    {
+      "id": "diag-C-book", "group": "diagnostic",
+      "turns": [
+        {"role": "user", "text": "나 요즘 운동 다시 시작했어."},
+        {"role": "assistant", "text": "좋아요! 어떤 운동 해요?"},
+        {"role": "user", "text": "헬스. 월수금 저녁에 퇴근하고 가."},
+        {"role": "assistant", "text": "주 3회면 꾸준하네요."},
+        {"role": "user", "text": "그리고 목표는 연말까지 책 20권 읽는 거야."},
+        {"role": "assistant", "text": "좋은 목표예요. 출퇴근 시간에 읽어 보는 건 어때요?"},
+        {"role": "user", "text": "지하철에서는 멀미가 나서 힘들어. 자기 전에 읽으려고."},
+        {"role": "assistant", "text": "자기 전 독서도 좋아요."},
+        {"role": "user", "text": "근데 나 잠을 늦게 자서 그게 문제야. 보통 새벽 1시쯤 자."},
+        {"role": "assistant", "text": "조금씩 앞당겨 보세요."}
+      ],
+      "expected": [{"all_of": [["20권", "책"]]}]
+    },
+    {
+      "id": "diag-D-fitness", "group": "diagnostic",
+      "turns": [
+        {"role": "user", "text": "나 요즘 운동 다시 시작했어."},
+        {"role": "assistant", "text": "좋아요! 어떤 운동 해요?"},
+        {"role": "user", "text": "러닝. 월수금 저녁에 퇴근하고 뛰어."},
+        {"role": "assistant", "text": "주 3회면 꾸준하네요."},
+        {"role": "user", "text": "목표는 연말까지 체력 키워서 하프 마라톤 완주하는 거야."},
+        {"role": "assistant", "text": "멋진 목표예요. 장거리 주 1회를 넣어 보는 건 어때요?"},
+        {"role": "user", "text": "주말에 한 번 길게 뛰어 볼게."},
+        {"role": "assistant", "text": "좋아요. 무리하지 마세요."}
+      ],
+      "expected": [{"all_of": [["하프", "마라톤"]]}]
+    }
+  ]
+}

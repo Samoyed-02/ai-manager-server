@@ -10,6 +10,7 @@
 #   NO_ACTIONS=1이면 이전 답변의 [서버 기록]을 빼고 돌린다 (잘못된 정정 비교용)
 #   19번은 앞의 일을 직접 묻는다(ONLY=2,3,5,6,7,19 — 8번은 빼야 Q4가 "만든 적 없음"이 된다)
 #   18번은 기억 추출 평가다(eval/memory/cases.json). EVAL_REPEAT=2로 반복, EVAL_OUT=파일로 결과 JSON 저장
+#     EVAL_CASES="경로 …"로 사례 파일을 바꾼다 (예: 진단용 eval/memory/diagnostic-weight-goal.json)
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
 
@@ -225,7 +226,7 @@ fi
 if want 18; then
 section "18. 기억 추출 평가"
 budget_ok && MEMORY_EVAL_TOKEN="$TOKEN" python3 "$ROOT/scripts/memory_eval.py" --base "$BASE" --db "$DB" --app "$APP" \
-  --cases "$ROOT/eval/memory/cases.json" "$ROOT/eval/memory/cases-extended.json" --repeat "${EVAL_REPEAT:-1}" --stop-at "$STOP_AT" ${EVAL_OUT:+--out "$EVAL_OUT"}
+  --cases ${EVAL_CASES:-"$ROOT/eval/memory/cases.json" "$ROOT/eval/memory/cases-extended.json"} --repeat "${EVAL_REPEAT:-1}" --stop-at "$STOP_AT" ${EVAL_OUT:+--out "$EVAL_OUT"}
 fi
 
 if want 17; then
