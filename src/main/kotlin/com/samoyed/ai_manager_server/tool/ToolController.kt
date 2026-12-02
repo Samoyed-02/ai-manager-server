@@ -1,6 +1,7 @@
 package com.samoyed.ai_manager_server.tool
 
 import com.samoyed.ai_manager_server.chat.ConversationChannel
+import com.samoyed.ai_manager_server.memory.SensitiveInfoFilter.redactKeepingIds
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
@@ -25,7 +26,8 @@ class ToolController(private val registry: ToolRegistry) {
         if (registry.find(name) == null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         // 통화에는 채팅처럼 답변 단위가 없어 호출마다 새로 센다
         val result = registry.execute(name, req?.args ?: emptyMap(), ToolContext(ConversationChannel.VOICE, null), mutableMapOf())
-        return if (result.ok) ToolCallResponse(true, result.content, null, result.summary)
-        else ToolCallResponse(false, null, result.content, null)
+        // 결과는 Gemini(Google)로 간다. 루틴 메시지 등에 든 번호·이메일은 가리고 id는 남긴다
+        return if (result.ok) ToolCallResponse(true, redactKeepingIds(result.content), null, result.summary?.let(::redactKeepingIds))
+        else ToolCallResponse(false, null, redactKeepingIds(result.content), null)
     }
 }

@@ -3,6 +3,7 @@ package com.samoyed.ai_manager_server.memory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -28,6 +29,7 @@ class SensitiveInfoFilterTest {
             """{"password":"hunter2!"}""",
             "엄마 번호는 01012345678",
             "아빠 번호 010 9876 5432",
+            "메일은 soopi.test+1@example.co.kr로 보내",
         ]
     )
     fun `민감 정보는 걸러낸다`(text: String) {
@@ -81,5 +83,24 @@ class SensitiveInfoFilterTest {
     )
     fun `민감한 부분만 가리고 나머지 문장은 남긴다`(text: String, expected: String) {
         assertEquals(expected, SensitiveInfoFilter.redact(text))
+    }
+
+    @Test
+    fun `웹 앱이 이미 가린 표시는 그대로 둔다`() {
+        val text = "엄마 메일은 [이메일], 번호는 [전화번호], 월급은 [계좌번호]로 받아"
+        assertEquals(text, SensitiveInfoFilter.redact(text))
+    }
+
+    @Test
+    fun `통화로 내보낼 때는 id를 남기고 나머지만 가린다`() {
+        val id = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b"
+        val text = """{"id":"$id","message":"엄마한테 010-1234-5678로 전화, 메일 mom@example.com"}"""
+
+        assertEquals(
+            """{"id":"$id","message":"엄마한테 [가림]로 전화, 메일 [가림]"}""",
+            SensitiveInfoFilter.redactKeepingIds(text),
+        )
+        // 입력을 받을 때 쓰는 redact는 그대로 UUID 모양 토큰도 가린다
+        assertFalse(SensitiveInfoFilter.redact(text).contains(id))
     }
 }

@@ -140,6 +140,22 @@ class ToolApiTest {
     }
 
     @Test
+    fun `통화로 돌려주는 결과는 번호와 이메일을 가리고 id는 남긴다`() {
+        call("create_routine", """{"title":"엄마 010-1234-5678","kind":"REMINDER","message":"mom@example.com 확인","time":"9:00"}""")
+            .andExpect {
+                jsonPath("$.summary") { value("루틴 등록: 엄마 [가림] (매일 09:00)") }
+                jsonPath("$.result") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("mom@example.com"))) }
+            }
+        val routine = routines.findAll().single()
+        // DB에는 사용자가 정한 그대로 남는다
+        assertEquals("mom@example.com 확인", routine.message)
+        call("list_routines", "{}").andExpect {
+            jsonPath("$.result") { value(org.hamcrest.Matchers.containsString(routine.id.toString())) }
+            jsonPath("$.result") { value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("010-1234-5678"))) }
+        }
+    }
+
+    @Test
     fun `없는 도구는 404, 인증이 없으면 401`() {
         call("send_email", "{}").andExpect { status { isNotFound() } }
         mvc.get("/tools").andExpect { status { isUnauthorized() } }

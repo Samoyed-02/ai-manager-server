@@ -21,11 +21,12 @@ class ApiExceptionHandler {
         fields = e.bindingResult.fieldErrors.associate { it.field to (it.defaultMessage ?: "올바르지 않은 값입니다") },
     )
 
-    /** JSON 형식 오류, 필수 필드 누락 등. 원문은 로그에만 남긴다 */
+    /** JSON 형식 오류, 필수 필드 누락 등. 사유는 응답에 넣지 않는다 */
     @ExceptionHandler(HttpMessageNotReadableException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun unreadable(e: HttpMessageNotReadableException): InvalidRequestResponse {
-        log.info("unreadable request body: {}", e.message)
+        // 메시지에 요청 본문 일부가 섞일 수 있어 오류 종류만 남긴다
+        log.info("unreadable request body: {}", e.mostSpecificCause.javaClass.simpleName)
         return InvalidRequestResponse()
     }
 }
