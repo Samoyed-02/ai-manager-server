@@ -73,6 +73,7 @@ class MemoryContextTest {
     fun `통화 맥락에도 기억과 최근 대화 요약이 들어간다`() {
         memories.save(Memory(MemoryCategory.PREFERENCE, "사용자는 짧고 직설적인 답을 좋아한다"))
         summarized(ConversationChannel.CHAT, "채팅에서 이력서를 고침.")
+        summarized(ConversationChannel.CHAT, "엄마 번호 010-1234-5678을 알려 줌.")
 
         val text = context.forVoice()
 
@@ -80,6 +81,8 @@ class MemoryContextTest {
             { assertTrue(text.contains("기억하는 것:"), text) },
             { assertTrue(text.contains("- 사용자는 짧고 직설적인 답을 좋아한다"), text) },
             { assertTrue(text.contains("채팅: 채팅에서 이력서를 고침."), text) },
+            // 통화 맥락은 Gemini로 나가므로 요약 속 번호도 가린다
+            { assertTrue(text.contains("엄마 번호 [가림]을 알려 줌."), text) },
         )
     }
 

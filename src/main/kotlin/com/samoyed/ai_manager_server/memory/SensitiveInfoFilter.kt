@@ -1,8 +1,9 @@
 package com.samoyed.ai_manager_server.memory
 
 /**
- * 남기면 안 되는 정보(주민번호, 카드·계좌·전화번호, 키·토큰, 비밀번호)를 찾는다.
+ * 남기면 안 되는 정보(주민번호, 카드·계좌·전화번호, 이메일, 키·토큰, 비밀번호)를 찾는다.
  * - redact: 채팅 질문과 통화 원문을 저장하기 전에 해당 부분만 [가림]으로 바꾼다. 그래서 DB와 Claude에 원문이 가지 않는다.
+ * - redactKeepingIds: 통화(Gemini)로 내보내는 맥락과 도구 결과용. 도구가 써야 하는 id(UUID)는 남긴다.
  * - isSensitive: 기억은 모든 대화의 맥락에 들어가므로, 걸리면 가리지 않고 통째로 버린다.
  */
 object SensitiveInfoFilter {
@@ -40,13 +41,28 @@ object SensitiveInfoFilter {
     /** 하이픈 없이 쓰거나 띄어 쓴 휴대폰 번호 (01012345678, 010 1234 5678) */
     private val mobile = Regex("""(?<!\d)01[016789][ -]?\d{3,4}[ -]?\d{4}(?!\d)""")
 
+    private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}""")
+
+    private val uuid = Regex("""(?i)(?<![0-9a-z])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-z])""")
+
     fun redact(text: String): String {
         var out = text
-        for (rule in listOf(residentNumber, apiKey, longToken, password, spokenPassword, mobile)) out = rule.replace(out, MASK)
+        for (rule in listOf(residentNumber, apiKey, longToken, password, spokenPassword, mobile, email)) out = rule.replace(out, MASK)
         // 카드를 먼저 본다. 하이픈 카드번호를 계좌 규칙이 앞 12자리만 가리면 끝 4자리가 남는다
         out = cardCandidate.replace(out) { m -> if (luhn(m.value.filter { it.isDigit() })) MASK else m.value }
         out = dashedNumber.replace(out) { m -> if (m.value.count { it.isDigit() } >= 10) MASK else m.value }
         return out
+    }
+
+    /** UUID는 긴 토큰 규칙(32자 이상)에 걸려 가려진다. 도구에 필요한 id가 사라지지 않게 UUID 사이 구간만 가린다 */
+    fun redactKeepingIds(text: String): String {
+        val out = StringBuilder()
+        var last = 0
+        for (m in uuid.findAll(text)) {
+            out.append(redact(text.substring(last, m.range.first))).append(m.value)
+            last = m.range.last + 1
+        }
+        return out.append(redact(text.substring(last))).toString()
     }
 
     fun isSensitive(text: String): Boolean = redact(text) != text

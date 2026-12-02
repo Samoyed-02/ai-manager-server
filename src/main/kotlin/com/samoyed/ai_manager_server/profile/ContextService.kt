@@ -10,6 +10,7 @@ import com.samoyed.ai_manager_server.review.ReviewRepository
 import com.samoyed.ai_manager_server.memory.Memory
 import com.samoyed.ai_manager_server.memory.MemoryCategory
 import com.samoyed.ai_manager_server.memory.MemoryRepository
+import com.samoyed.ai_manager_server.memory.SensitiveInfoFilter
 import com.samoyed.ai_manager_server.routine.NotificationRepository
 import com.samoyed.ai_manager_server.routine.RoutineRepository
 import com.samoyed.ai_manager_server.routine.scheduleLabel
@@ -30,7 +31,8 @@ private const val VOICE_TOOL_GUIDE =
         "문서 작성 맡기기(create_task)를 할 수 있어. 처리했으면 무엇을 했는지 짧게 말하고, 삭제처럼 되돌릴 수 없는 일은 먼저 확인받아."
 
 private const val CHAT_SUMMARIES = 5
-private const val VOICE_MEMORIES = 40
+// 통화 맥락은 웹 앱을 거쳐 Gemini(Google)로 간다. 필요한 만큼만 보낸다
+private const val VOICE_MEMORIES = 20
 private const val VOICE_SUMMARIES = 3
 private const val UNREAD_NOTIFICATIONS = 3
 private const val ACTIVITY_DAYS = 7L
@@ -170,7 +172,10 @@ class ContextService(
     }
 
     /** Gemini 통화용: 요약 프로필 + 최근 기억 40개 + 최근 대화 요약 3개 + 최근 문서 5개. 음성이라 짧게 */
-    fun forVoice(): String = buildString {
+    /** Gemini로 나가므로 한 번 더 가린다(기억은 저장할 때 이미 걸렀지만 목표·루틴·요약은 거치지 않았다) */
+    fun forVoice(): String = SensitiveInfoFilter.redactKeepingIds(buildVoice())
+
+    private fun buildVoice(): String = buildString {
         appendLine("현재 시각(한국): ${now()}")
         val p = profiles.findById(1).orElse(null)
         if (p != null && p.briefMd.isNotBlank()) {
