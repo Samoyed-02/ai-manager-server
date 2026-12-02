@@ -28,12 +28,21 @@ object SensitiveInfoFilter {
         """(?i)(?:비밀번호|비번|패스워드|암호|password|passwd|pw)["']?\s*(?:[:=]|은|는|이|가)?\s*["']?(?=\S*[0-9!@#$%^&*])[A-Za-z0-9!@#$%^&*()_+\-=.]{4,}"""
     )
 
+    /**
+     * 음성 받아쓰기처럼 값에 한글·띄어쓰기가 섞인 비밀번호 ("비밀번호는 테스트 1234야", "비번은 1 2 3 4").
+     * 키워드 바로 뒤에 구분자가 있어야 하고, 같은 문장 안에서 숫자·기호가 든 낱말(앞 낱말 최대 2개, 이어지는 숫자 낱말 포함)까지 가린다.
+     * "비밀번호는 3일 전에 바꿨어"처럼 값이 아닌 숫자도 가려지지만, 새는 것보다 낫다고 보고 받아들인다
+     */
+    private val spokenPassword = Regex(
+        """(?i)(?:비밀번호|비번|패스워드|암호|password|passwd|pw)\s*(?:[:=]|은|는|이|가)\s*(?:[^\s.,!?]+\s+){0,2}?[^\s.,!?]*[0-9!@#$%^&*][^\s.,!?]*(?:\s+[^\s.,!?]*[0-9][^\s.,!?]*)*"""
+    )
+
     /** 하이픈 없이 쓰거나 띄어 쓴 휴대폰 번호 (01012345678, 010 1234 5678) */
     private val mobile = Regex("""(?<!\d)01[016789][ -]?\d{3,4}[ -]?\d{4}(?!\d)""")
 
     fun redact(text: String): String {
         var out = text
-        for (rule in listOf(residentNumber, apiKey, longToken, password, mobile)) out = rule.replace(out, MASK)
+        for (rule in listOf(residentNumber, apiKey, longToken, password, spokenPassword, mobile)) out = rule.replace(out, MASK)
         // 카드를 먼저 본다. 하이픈 카드번호를 계좌 규칙이 앞 12자리만 가리면 끝 4자리가 남는다
         out = cardCandidate.replace(out) { m -> if (luhn(m.value.filter { it.isDigit() })) MASK else m.value }
         out = dashedNumber.replace(out) { m -> if (m.value.count { it.isDigit() } >= 10) MASK else m.value }
