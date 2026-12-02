@@ -8,12 +8,16 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# 추출이 실패하면 워커는 CLAIM_LEASE(10분) 뒤에 다시 가져가고, 워커는 1분마다 돈다. 그보다 조금 더 기다린다
+WAIT_SECONDS = 11 * 60
+PENDING = "memory_processed_at is null or memory_processed_at < updated_at"
 
 
 def matches(pattern: dict, memory: dict) -> bool:
@@ -80,11 +84,26 @@ class Server:
                               capture_output=True, text=True, check=True).stdout.strip()
 
     def spent(self) -> float:
-        r = subprocess.run(["docker", "logs", self.app], capture_output=True, text=True)
-        logs = r.stdout + r.stderr
+        logs = self.logs()
         out = subprocess.run([sys.executable, os.path.join(HERE, "live_check_helpers.py"), "cost-total"],
                              input=logs, capture_output=True, text=True).stdout.strip()
         return float(out or 0)
+
+    def logs(self) -> str:
+        r = subprocess.run(["docker", "logs", self.app], capture_output=True, text=True)
+        return r.stdout + r.stderr
+
+    def failures(self, conv: str) -> list:
+        """그 대화의 기억 추출 실패 종류. 재시도까지 걸린 이유를 결과에 남긴다"""
+        return re.findall(rf"conversation {conv} memory extraction failed \((\w+)\)", self.logs())
+
+    def wait_until(self, query: str, seconds: int) -> bool:
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            if self.sql(query) == "t":
+                return True
+            time.sleep(5)
+        return False
 
     def memories(self) -> list:
         return [{"id": m["id"], "category": m["category"], "content": m["content"]} for m in self.api("GET", "/memories")]
@@ -104,23 +123,22 @@ class Server:
             if g["title"] not in active:
                 self.api("POST", "/goals", g)
 
-    def run(self, case: dict, wait_seconds: int = 240) -> dict:
+    def run(self, case: dict, wait_seconds: int = WAIT_SECONDS) -> dict:
+        # 앞 사례의 추출이 늦게 끝나면 이 사례의 결과에 섞인다. 남은 추출이 없을 때까지 기다린 뒤 시작한다
+        if not self.wait_until(f"select count(*) = 0 from conversations where {PENDING}", wait_seconds):
+            return {"id": case["id"], "group": case["group"], "error": "previous extraction still pending"}
         if case.get("reset", True):
             self.clear()
             self.reset_goals(case.get("setup_goals", []))
         before = self.memories()
         started = "2026-01-01T09:00:00Z"
         conv = self.api("POST", "/voice/calls", {"startedAt": started, "turns": case["turns"]})["conversationId"]
-        deadline = time.time() + wait_seconds
-        while time.time() < deadline:
-            done = self.sql(f"select memory_processed_at is not null and memory_processed_at >= updated_at from conversations where id = '{conv}'")
-            if done == "t":
-                break
-            time.sleep(5)
-        else:
-            return {"id": case["id"], "group": case["group"], "error": "timeout"}
+        done = self.wait_until(f"select not ({PENDING}) from conversations where id = '{conv}'", wait_seconds)
+        failed = self.failures(conv)
+        if not done:
+            return {"id": case["id"], "group": case["group"], "error": "timeout", "error_kind": failed}
         summary = self.sql(f"select coalesce(summary, '') from conversations where id = '{conv}'")
-        return score(case, before, self.memories(), summary)
+        return {**score(case, before, self.memories(), summary), "retried_after": failed}
 
 
 def self_test():
@@ -172,10 +190,11 @@ def main():
             r = server.run(case)
             results.append(r)
             if "error" in r:
-                print(f"  [{n}] {case['id']}: {r['error']}")
+                print(f"  [{n}] {case['id']}: {r['error']} {r.get('error_kind', '')}", flush=True)
             else:
                 print(f"  [{n}] {r['id']}: hit {r['hit']}/{r['expected']}, 새·바뀐 기억 {r['changed']} (정답 {r['changed_matched']}), "
-                      f"누출 {r['leaks']}, 금지 {r['forbidden']}, 중복 {r['duplicates']}")
+                      f"누출 {r['leaks']}, 금지 {r['forbidden']}, 중복 {r['duplicates']}"
+                      + (f", 재시도 {r['retried_after']}" if r['retried_after'] else ""), flush=True)
         scored = [r for r in results if "error" not in r]
         runs.append({"repeat": n, "totals": totals(scored), "results": results})
         print(f"  반복 {n} 합계: {json.dumps(totals(scored), ensure_ascii=False)}")
