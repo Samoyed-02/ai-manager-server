@@ -11,6 +11,7 @@
 #   19번은 앞의 일을 직접 묻는다(ONLY=2,3,5,6,7,19 — 8번은 빼야 Q4가 "만든 적 없음"이 된다)
 #   18번은 기억 추출 평가다(eval/memory/cases.json). EVAL_REPEAT=2로 반복, EVAL_OUT=파일로 결과 JSON 저장
 #     EVAL_CASES="경로 …"로 사례 파일을 바꾼다 (예: 진단용 eval/memory/diagnostic-weight-goal.json)
+#   20번은 통화의 ask_claude(생각 위임) 응답 시간과 답을 본다 (ONLY=20만으로 돈다)
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
 
@@ -221,6 +222,50 @@ budget_ok && { chat "아까 영어 공부 목표, 실제로 등록된 거 맞아
 budget_ok && { chat "아까 서울 날씨는 검색해서 알려준 거야, 아니면 그냥 아는 걸로 말한 거야?" "$A"; last_call; }
 budget_ok && { chat "오늘 아침 달리기 기록됐어?" "$A"; last_call; }
 budget_ok && { chat "아까 아침 브리핑 루틴도 만들어 줬지?" "$A"; last_call; }
+fi
+
+if want 20; then
+section "20. 통화 생각 위임 (ask_claude) 응답 시간"
+if budget_ok; then
+  for m in '{"category":"PREFERENCE","content":"사용자는 커피 대신 녹차를 마신다"}' \
+           '{"category":"FACT","content":"사용자는 고양이 두부를 키운다"}' \
+           '{"category":"GOAL","content":"사용자는 내년 3월까지 백엔드 개발자로 이직하는 것이 목표다"}' \
+           '{"category":"PROGRESS","content":"사용자는 정보처리기사 필기에 합격했고 실기를 준비하고 있다"}' \
+           '{"category":"ROUTINE","content":"사용자는 화요일과 목요일 아침에 30분 러닝을 한다"}' \
+           '{"category":"PREFERENCE","content":"사용자는 아침보다 밤에 집중이 잘 된다"}'; do
+    api POST /memories "$m" >/dev/null
+  done
+  while IFS='|' read -r q ctx; do
+    budget_ok >/dev/null || break
+    body=$(python3 -c 'import json,sys; a={"question":sys.argv[1]}; sys.argv[2] and a.update(call_context=sys.argv[2]); print(json.dumps({"args":a}))' "$q" "$ctx")
+    echo "  나: $q${ctx:+  (통화 맥락: $ctx)}"
+    curl -s -X POST "$BASE/tools/ask_claude" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -w '\n%{time_total}' --max-time 40 -d "$body" | python3 -c 'import json,sys
+lines=sys.stdin.read().rsplit("\n",1); r=json.loads(lines[0]); t=float(lines[1])
+print("  [%.1fs] %s" % (t, r.get("result") or ("실패: " + str(r.get("error")))))'
+  done <<'QUESTIONS'
+실기 시험 준비 어떻게 하면 좋을까?|
+이번 주 운동 계획 좀 세워 줘|
+요즘 퇴근하고 너무 피곤한데 공부를 할까 쉴까?|오늘 야근해서 9시에 집에 왔다고 말함
+내 목표 중에 뭐부터 집중해야 할까?|
+내가 좋아하는 음료 기억해?|
+고양이 이름 뭐였지?|
+이직 포트폴리오에 뭘 넣으면 좋을까?|
+오늘 저녁 2시간 공부 계획 짜 줘|
+친구 결혼식 축사 첫 문장 아이디어 하나만 줘|다음 달 대학 동기 결혼식에서 축사를 맡았다고 말함
+내 생일 기억해?|
+QUESTIONS
+  echo
+  docker logs "$APP" 2>&1 | grep 'claude call' | grep 'kind=voice_ask' | python3 -c 'import re,sys,statistics as st
+d=[]; o=[]
+for l in sys.stdin:
+    m=re.search(r"duration_ms=(\d+)",l); n=re.search(r"output_tokens=(\d+)",l)
+    if m: d.append(int(m.group(1)))
+    if n: o.append(int(n.group(1)))
+if d:
+    d.sort(); p95=d[min(len(d)-1, round(0.95*(len(d)-1)))]
+    print("  Claude 호출 %d번: 중앙값 %.1fs, p95 %.1fs, 최대 %.1fs, 출력 토큰 중앙값 %d" % (len(d), st.median(d)/1000, p95/1000, d[-1]/1000, st.median(o) if o else 0))'
+fi
 fi
 
 if want 18; then

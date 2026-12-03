@@ -28,7 +28,8 @@ import java.util.UUID
 private const val VOICE_TOOL_GUIDE =
     "도구: 말로 요청하면 기억 저장(save_memory), 루틴 등록·조회·수정·삭제(create_routine 등), 활동 기록(log_activity, 목표와 관련 있으면 goal_id 연결), " +
         "목표 등록·조회·수정(create_goal 등), " +
-        "문서 작성 맡기기(create_task)를 할 수 있어. 처리했으면 무엇을 했는지 짧게 말하고, 삭제처럼 되돌릴 수 없는 일은 먼저 확인받아."
+        "문서 작성 맡기기(create_task)를 할 수 있어. 처리했으면 무엇을 했는지 짧게 말하고, 삭제처럼 되돌릴 수 없는 일은 먼저 확인받아. " +
+        "조언, 계획, 기억·목표를 엮어 생각해야 하는 질문은 ask_claude로 생각 담당에게 넘기고, 받은 답을 그대로 전해."
 
 private const val CHAT_SUMMARIES = 5
 // 통화 맥락은 웹 앱을 거쳐 Gemini(Google)로 간다. 필요한 만큼만 보낸다

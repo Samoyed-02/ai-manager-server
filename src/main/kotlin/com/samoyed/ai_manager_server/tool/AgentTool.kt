@@ -33,6 +33,8 @@ interface AgentTool {
     val inputSchema: Map<String, Any>
     /** 채팅 답변 하나에서 실행할 수 있는 횟수. null이면 제한 없음 */
     val maxPerReply: Int?
+    /** 통화에서만 쓰는 도구. 채팅의 Claude 도구 목록에는 넣지 않는다 */
+    val voiceOnly: Boolean get() = false
     fun run(input: ToolInput, ctx: ToolContext): ToolResult
 }
 

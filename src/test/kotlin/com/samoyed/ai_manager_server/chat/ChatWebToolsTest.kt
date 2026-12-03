@@ -52,8 +52,9 @@ class ChatWebToolsTest {
         val search = tools.single { it.isWebSearchTool20260209() }.asWebSearchTool20260209()
         val fetch = tools.single { it.isWebFetchTool20260209() }.asWebFetchTool20260209()
         assertAll(
-            // 웹 도구 2개 + 서버 도구 10개
+            // 웹 도구 2개 + 서버 도구 10개 (통화 전용 ask_claude는 빠진다)
             { assertEquals(12, tools.size) },
+            { assertTrue(tools.none { it.isTool() && it.asTool().name() == "ask_claude" }) },
             { assertEquals(6L, search.maxUses().get()) },
             { assertEquals("KR", search.userLocation().get().country().get()) },
             { assertEquals(3L, fetch.maxUses().get()) },
