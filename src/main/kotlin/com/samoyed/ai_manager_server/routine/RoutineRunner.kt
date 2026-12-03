@@ -40,11 +40,14 @@ class RoutineRunner(
     private val context: ContextService,
     private val reviews: ReviewService,
     @Value("\${claude.model}") private val model: String,
+    /** 공개 데모에서는 루틴을 실행하지 않는다. 방문자가 만든 브리핑·회고 루틴이 Claude 호출 비용을 쓰지 않게 */
+    @Value("\${app.demo-mode:false}") private val demoMode: Boolean = false,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Scheduled(fixedDelay = 60_000)
     fun poll() {
+        if (demoMode) return
         repeat(BATCH) {
             val id = claimNext() ?: return
             run(id)

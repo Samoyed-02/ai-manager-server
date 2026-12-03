@@ -1,5 +1,7 @@
 package com.samoyed.ai_manager_server.chat
 
+import com.samoyed.ai_manager_server.demo.demoSession
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -26,9 +28,9 @@ class ChatController(private val chat: ChatService) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     @PostMapping("/chat", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
-    fun chat(@Valid @RequestBody req: ChatRequest): SseEmitter {
+    fun chat(@Valid @RequestBody req: ChatRequest, http: HttpServletRequest): SseEmitter {
         val emitter = SseEmitter(180_000L)
-        val prepared = chat.prepare(req.conversationId, req.message)
+        val prepared = chat.prepare(req.conversationId, req.message, http.demoSession())
 
         Thread.startVirtualThread {
             try {

@@ -1,5 +1,7 @@
 package com.samoyed.ai_manager_server.voice
 
+import com.samoyed.ai_manager_server.demo.demoSession
+import jakarta.servlet.http.HttpServletRequest
 import com.samoyed.ai_manager_server.chat.ChatMessage
 import com.samoyed.ai_manager_server.chat.ChatMessageRepository
 import com.samoyed.ai_manager_server.chat.Conversation
@@ -54,10 +56,10 @@ class VoiceCallController(
 
     @PostMapping("/voice/calls")
     @ResponseStatus(HttpStatus.CREATED)
-    fun save(@Valid @RequestBody req: VoiceCallRequest): VoiceCallResponse {
+    fun save(@Valid @RequestBody req: VoiceCallRequest, http: HttpServletRequest): VoiceCallResponse {
         val title = req.startedAt.atZoneSameInstant(ZoneId.of("Asia/Seoul")).format(titleFormat)
         val conversation = tx.execute {
-            val conversation = conversations.save(Conversation(title = title, channel = ConversationChannel.VOICE))
+            val conversation = conversations.save(Conversation(title = title, channel = ConversationChannel.VOICE, demoSessionId = http.demoSession()))
             messages.saveAll(req.turns.map { ChatMessage(conversation.id, it.role, SensitiveInfoFilter.redact(it.text.trim())) })
             conversation
         }!!
