@@ -19,9 +19,9 @@ class ToolRegistry(tools: List<AgentTool>) {
 
     fun find(name: String): AgentTool? = byName[name]
 
-    /** Claude 요청에 넣을 도구 정의. 스트리밍 요청이라 입력을 버퍼링 없이 받는다 */
+    /** Claude 요청에 넣을 도구 정의(통화 전용 도구 제외). 스트리밍 요청이라 입력을 버퍼링 없이 받는다 */
     val claudeDefinitions: List<Tool> by lazy {
-        this.tools.map { tool ->
+        this.tools.filterNot { it.voiceOnly }.map { tool ->
             val schema = tool.inputSchema
             Tool.builder()
                 .name(tool.name)

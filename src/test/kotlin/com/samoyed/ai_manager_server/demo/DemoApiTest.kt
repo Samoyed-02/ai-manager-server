@@ -89,6 +89,21 @@ class DemoApiTest {
     }
 
     @Test
+    fun `통화의 ask_claude도 채팅 한도에 함께 센다`() {
+        val a = visitor()
+        repeat(DemoQuota.CHAT.perSession) { usage("CHAT", a.session) }
+
+        mvc.post("/tools/ask_claude") {
+            header("Authorization", a.bearer)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"args":{"question":"계획 세워 줘"}}"""
+        }.andExpect {
+            status { isTooManyRequests() }
+            jsonPath("$.error") { value("demo_quota") }
+        }
+    }
+
+    @Test
     fun `대화 목록과 내용은 방문자마다 따로 보인다`() {
         val a = visitor()
         val b = visitor()

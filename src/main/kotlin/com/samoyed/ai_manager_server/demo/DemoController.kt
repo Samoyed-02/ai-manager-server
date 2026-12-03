@@ -55,7 +55,8 @@ class DemoWebConfig(private val demo: DemoService) : WebMvcConfigurer {
                 if (req.method != "POST") return true
                 when (req.requestURI) {
                     "/tasks" -> return write(res, 403, """{"error":"demo_disabled"}""")
-                    "/chat" -> demo.consume(DemoQuota.CHAT, session)?.let {
+                    // ask_claude도 Claude를 부르므로 채팅 한도에 함께 센다
+                    "/chat", "/tools/ask_claude" -> demo.consume(DemoQuota.CHAT, session)?.let {
                         res.setHeader("Retry-After", it.toString())
                         return write(res, 429, """{"error":"demo_quota","retryAfterSeconds":$it}""")
                     }
