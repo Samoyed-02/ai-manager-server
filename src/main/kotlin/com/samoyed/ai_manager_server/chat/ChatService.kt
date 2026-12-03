@@ -138,11 +138,12 @@ class ChatService(
     private val log = LoggerFactory.getLogger(javaClass)
     private val blockLog = LoggerFactory.getLogger("chat.blocks")
 
-    fun prepare(conversationId: UUID?, rawText: String): PreparedChat {
+    /** demoSession: 데모 방문자. 다른 방문자의 대화 id를 보내면 새 대화로 시작한다 */
+    fun prepare(conversationId: UUID?, rawText: String, demoSession: UUID? = null): PreparedChat {
         // 저장한 값으로 Claude 요청을 만들므로, 여기서 가리면 DB와 Claude 모두 원문을 받지 않는다
         val userText = SensitiveInfoFilter.redact(rawText)
-        val existing = conversationId?.let { conversations.findById(it).orElse(null) }
-        val conversation = existing ?: conversations.save(Conversation(title = userText.take(50)))
+        val existing = conversationId?.let { conversations.findById(it).orElse(null) }?.takeIf { it.demoSessionId == demoSession }
+        val conversation = existing ?: conversations.save(Conversation(title = userText.take(50), demoSessionId = demoSession))
 
         val userMessage = messages.save(ChatMessage(conversation.id, "user", userText))
 

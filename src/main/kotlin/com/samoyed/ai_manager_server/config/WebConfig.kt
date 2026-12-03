@@ -17,8 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter
 /** 인증 필터가 요청에 붙여 두는 현재 세션 id */
 const val SESSION_ATTRIBUTE = "authSessionId"
 
-/** 인증 없이 열어 두는 경로. 헬스체크는 상태(UP/DOWN)만 돌려준다 */
-private val PUBLIC_PATHS = setOf("/auth/login", "/actuator/health")
+/** 인증 없이 열어 두는 경로. 헬스체크는 상태(UP/DOWN)만 돌려준다. /auth/demo는 데모 서버에만 있고 운영에서는 404다 */
+private val PUBLIC_PATHS = setOf("/auth/login", "/auth/demo", "/actuator/health")
 
 @Configuration
 class WebConfig(
@@ -63,7 +63,7 @@ class WebConfig(
     }
 
     /**
-     * Authorization: Bearer <세션 토큰>을 확인한다. /auth/login, 헬스체크, CORS preflight만 인증 없이 통과한다
+     * Authorization: Bearer <세션 토큰>을 확인한다. PUBLIC_PATHS와 CORS preflight만 인증 없이 통과한다
      */
     @Bean
     fun authFilter(): FilterRegistrationBean<OncePerRequestFilter> {

@@ -1,5 +1,6 @@
 package com.samoyed.ai_manager_server.tool
 
+import org.springframework.beans.factory.annotation.Value
 import com.samoyed.ai_manager_server.activity.ActivityCategory
 import com.samoyed.ai_manager_server.activity.ActivityLog
 import com.samoyed.ai_manager_server.activity.ActivityLogRepository
@@ -66,7 +67,10 @@ private fun Routine.toJson() = json(
 
 /** 작성자(TaskWorker)는 대화를 볼 수 없으므로 필요한 내용은 context에 담게 한다 */
 @Component
-class CreateTaskTool(private val tasks: TaskRepository) : AgentTool {
+class CreateTaskTool(
+    private val tasks: TaskRepository,
+    @Value("\${app.demo-mode:false}") private val demoMode: Boolean = false,
+) : AgentTool {
     override val name = CREATE_TASK_TOOL
     override val description = """
         문서 작성 작업을 백그라운드 작성자에게 맡긴다. 자기소개서, 보고서, 계획서처럼 긴 문서를 써 달라고 사용자가 분명히 요청했을 때만 호출해.
@@ -82,6 +86,8 @@ class CreateTaskTool(private val tasks: TaskRepository) : AgentTool {
     override val maxPerReply = 1
 
     override fun run(input: ToolInput, ctx: ToolContext): ToolResult {
+        // 문서 작성은 긴 Claude 호출이라 공개 데모에서는 끈다
+        if (demoMode) return ToolResult.error("공개 데모에서는 문서 작성을 쓸 수 없어. 사용자에게 데모에서는 이 기능이 꺼져 있다고 알려.")
         val task = tasks.save(Task("document", input.string("instruction", MAX_TASK_INSTRUCTION), input.optionalString("context", MAX_TASK_CONTEXT)))
         return ToolResult(true, json("task_id" to task.id, "status" to "PENDING"), "문서 작성 맡김: ${task.instruction}", task)
     }

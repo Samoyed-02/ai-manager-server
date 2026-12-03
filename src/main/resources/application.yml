@@ -17,6 +17,8 @@ app:
    # 앞단 프록시가 X-Forwarded-For를 덮어쓰는 환경에서만 true
    trust-forwarded-for: ${APP_TRUST_FORWARDED_FOR:false}
    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
+   # 공개 데모 서버에서만 true. 데모 입장·사용량 한도·예시 데이터 초기화를 켠다 (demo 패키지)
+   demo-mode: ${DEMO_MODE:false}
 
 anthropic:
   api-key: ${ANTHROPIC_API_KEY}

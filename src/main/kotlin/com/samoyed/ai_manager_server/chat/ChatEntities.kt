@@ -16,6 +16,10 @@ class Conversation(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10, updatable = false)
     val channel: ConversationChannel = ConversationChannel.CHAT,
+
+    /** 데모 서버에서 이 대화를 만든 방문자 세션. 운영에서는 null */
+    @Column(name = "demo_session_id", updatable = false)
+    val demoSessionId: UUID? = null,
 ) {
     @Id
     val id: UUID = UUID.randomUUID()

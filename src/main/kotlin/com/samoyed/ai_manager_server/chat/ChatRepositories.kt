@@ -12,6 +12,9 @@ import java.util.UUID
 interface ConversationRepository : JpaRepository<Conversation, UUID> {
     fun findTop50ByOrderByUpdatedAtDesc(): List<Conversation>
 
+    /** 데모 방문자 한 명의 대화 */
+    fun findTop50ByDemoSessionIdOrderByUpdatedAtDesc(demoSessionId: UUID): List<Conversation>
+
     /** 맥락에 넣을 최근 대화 요약 */
     fun findBySummaryIsNotNullOrderByUpdatedAtDesc(limit: Limit): List<Conversation>
 
