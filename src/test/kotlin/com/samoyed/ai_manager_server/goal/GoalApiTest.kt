@@ -37,9 +37,11 @@ class GoalApiTest {
     @Autowired lateinit var activities: ActivityLogRepository
     @Autowired lateinit var service: GoalService
     @Autowired lateinit var jdbc: JdbcClient
+    @Autowired lateinit var voiceWindows: com.samoyed.ai_manager_server.tool.VoiceToolWindows
 
     @BeforeEach
     fun setUp() {
+        voiceWindows.clear()
         listOf("activity_logs", "goals").forEach { jdbc.sql("delete from $it").update() }
     }
 

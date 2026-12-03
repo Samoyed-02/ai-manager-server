@@ -46,10 +46,14 @@ class ToolApiTest {
     @Autowired lateinit var activities: ActivityLogRepository
     @Autowired lateinit var memories: MemoryRepository
     @Autowired lateinit var jdbc: JdbcClient
+    @Autowired lateinit var voiceWindows: VoiceToolWindows
+    @Autowired lateinit var auth: com.samoyed.ai_manager_server.auth.AuthService
 
     @BeforeEach
     fun setUp() {
         listOf("notifications", "routines", "activity_logs", "memories").forEach { jdbc.sql("delete from $it").update() }
+        voiceWindows.clear()
+        voiceWindows.clock = java.time.Clock.systemUTC()
     }
 
     @Test
@@ -156,13 +160,53 @@ class ToolApiTest {
     }
 
     @Test
+    fun `통화 도구는 세션별 10분 동안 도구별 상한까지만 실행한다`() {
+        repeat(4) { i -> call("create_routine", """{"title":"루틴$i","kind":"REMINDER","message":"m","time":"9:00"}""") }
+        val ids = routines.findAll().map { it.id }
+        assertEquals(3, ids.size)
+
+        // 실패한 호출(없는 id)은 횟수에 들어가지 않는다
+        call("delete_routine", """{"id":"00000000-0000-4000-8000-000000000000"}""").andExpect { jsonPath("$.ok") { value(false) } }
+        ids.forEach { call("delete_routine", """{"id":"$it"}""").andExpect { jsonPath("$.ok") { value(true) } } }
+        call("create_routine", """{"title":"한 번 더","kind":"REMINDER","message":"m","time":"9:00"}""").andExpect {
+            jsonPath("$.ok") { value(false) }
+            jsonPath("$.error") { value("최근 10분 동안 create_routine 은(는) 최대 3번까지야. 더 부르지 말고 사용자에게 알려.") }
+        }
+
+        // 다른 세션은 따로 센다
+        val other = "Bearer " + auth.issueSession("other").token
+        call("create_routine", """{"title":"다른 기기","kind":"REMINDER","message":"m","time":"9:00"}""", other).andExpect { jsonPath("$.ok") { value(true) } }
+
+        // 10분이 지나면 다시 쓸 수 있다
+        voiceWindows.clock = java.time.Clock.offset(java.time.Clock.systemUTC(), VOICE_TOOL_WINDOW)
+        call("create_routine", """{"title":"10분 뒤","kind":"REMINDER","message":"m","time":"9:00"}""").andExpect { jsonPath("$.ok") { value(true) } }
+    }
+
+    @Test
+    fun `같은 세션의 동시 호출도 상한을 넘지 않는다`() {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+        val results = (1..8).map { i ->
+            pool.submit<Boolean> {
+                val body = call("log_activity", """{"description":"동시 $i","category":"STUDY","minutes":10}""").andReturn().response.contentAsString
+                body.contains("\"ok\":true")
+            }
+        }.map { it.get() }
+        pool.shutdown()
+
+        assertAll(
+            { assertEquals(5, results.count { it }) },
+            { assertEquals(5L, activities.count()) },
+        )
+    }
+
+    @Test
     fun `없는 도구는 404, 인증이 없으면 401`() {
         call("send_email", "{}").andExpect { status { isNotFound() } }
         mvc.get("/tools").andExpect { status { isUnauthorized() } }
     }
 
-    private fun call(name: String, args: String): ResultActionsDsl = mvc.post("/tools/$name") {
-        header("Authorization", testAuth.bearer)
+    private fun call(name: String, args: String, bearer: String = testAuth.bearer): ResultActionsDsl = mvc.post("/tools/$name") {
+        header("Authorization", bearer)
         contentType = MediaType.APPLICATION_JSON
         content = """{"args":$args}"""
     }

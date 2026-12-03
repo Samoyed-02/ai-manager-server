@@ -51,7 +51,8 @@ class AskClaudeTool(
         "question" to stringProp("사용자의 질문. 사용자가 한 말에 가깝게", MAX_ASK_QUESTION),
         "call_context" to stringProp("이번 통화에서 나온, 질문을 이해하는 데 필요한 내용. 생각 담당은 통화 내용을 볼 수 없다", MAX_ASK_CALL_CONTEXT),
     )
-    override val maxPerReply: Int? = null
+    /** 통화 전용이라 VOICE_TOOL_WINDOW(10분) 동안의 상한이다. Claude 호출 비용을 묶는다 */
+    override val maxPerReply = 10
     override val voiceOnly = true
 
     override fun run(input: ToolInput, ctx: ToolContext): ToolResult {
