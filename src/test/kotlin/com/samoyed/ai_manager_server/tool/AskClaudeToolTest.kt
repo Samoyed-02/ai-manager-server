@@ -86,6 +86,11 @@ class AskClaudeToolTest {
     }
 
     @Test
+    fun `통화에서 10분에 10번까지만 Claude에게 묻는다`() {
+        assertEquals(10, registry.find(ASK_CLAUDE_TOOL)!!.maxPerReply)
+    }
+
+    @Test
     fun `채팅에서는 쓸 수 없다`() {
         val result = registry.execute(ASK_CLAUDE_TOOL, mapOf("question" to "계획"), ToolContext(ConversationChannel.CHAT, null), mutableMapOf())
 
