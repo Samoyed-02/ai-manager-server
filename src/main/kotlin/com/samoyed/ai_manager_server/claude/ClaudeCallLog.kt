@@ -99,6 +99,7 @@ fun AnthropicClient.createLogged(
             cacheReadTokens = usage.cacheReadInputTokens().orElse(null),
             cacheCreationTokens = usage.cacheCreationInputTokens().orElse(null),
             durationMs = elapsedMs(startedAt),
+            webSearchRequests = usage.serverToolUse().map { it.webSearchRequests() }.orElse(null)?.takeIf { it > 0 },
         )
     )
     return message
