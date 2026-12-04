@@ -11,7 +11,7 @@
 #   19번은 앞의 일을 직접 묻는다(ONLY=2,3,5,6,7,19 — 8번은 빼야 Q4가 "만든 적 없음"이 된다)
 #   18번은 기억 추출 평가다(eval/memory/cases.json). EVAL_REPEAT=2로 반복, EVAL_OUT=파일로 결과 JSON 저장
 #     EVAL_CASES="경로 …"로 사례 파일을 바꾼다 (예: 진단용 eval/memory/diagnostic-weight-goal.json)
-#   20번은 통화의 ask_claude(생각 위임) 응답 시간과 답을 본다 (ONLY=20만으로 돈다)
+#   20번은 통화의 ask_claude(생각 위임) 응답 시간과 답을 본다 (ONLY=20만으로 돈다). 21번은 웹 검색이 필요한 질문 (별도 세션)
 #   KEEP=1이면 끝나도 컨테이너를 남긴다 (정리: docker rm -f aim-live-app aim-live-db; docker network rm aim-live)
 set -uo pipefail
 
@@ -258,13 +258,53 @@ QUESTIONS
   echo
   docker logs "$APP" 2>&1 | grep 'claude call' | grep 'kind=voice_ask' | python3 -c 'import re,sys,statistics as st
 d=[]; o=[]
-for l in sys.stdin:
-    m=re.search(r"duration_ms=(\d+)",l); n=re.search(r"output_tokens=(\d+)",l)
+for i,l in enumerate(sys.stdin, 1):
+    m=re.search(r"duration_ms=(\d+)",l); n=re.search(r"output_tokens=(\d+)",l); w=re.search(r"web_search_requests=(\d+)",l)
     if m: d.append(int(m.group(1)))
     if n: o.append(int(n.group(1)))
+    print("  #%d %.1fs 검색 %s" % (i, int(m.group(1))/1000 if m else 0, w.group(1) if w else 0))
 if d:
     d.sort(); p95=d[min(len(d)-1, round(0.95*(len(d)-1)))]
     print("  Claude 호출 %d번: 중앙값 %.1fs, p95 %.1fs, 최대 %.1fs, 출력 토큰 중앙값 %d" % (len(d), st.median(d)/1000, p95/1000, d[-1]/1000, st.median(o) if o else 0))'
+fi
+fi
+
+if want 21; then
+section "21. 통화 생각 위임 웹 검색 (ask_claude web_search=true, 질문마다 새 세션)"
+if budget_ok; then
+  # ask_claude는 세션당 10분에 10번이라(#98) 질문마다 측정용 세션을 DB에 바로 만든다. ASK_OUT=파일이면 결과를 JSON 줄로 남긴다
+  n=0
+  while IFS= read -r q; do
+    budget_ok >/dev/null || break
+    n=$((n+1))
+    T21=$(openssl rand -hex 24)
+    sql "insert into auth_sessions (token_hash, device_name, expires_at) values ('$(printf %s "$T21" | shasum -a 256 | cut -d' ' -f1)', 'live-check 21', now() + interval '1 day')" >/dev/null
+    body=$(python3 -c 'import json,sys; print(json.dumps({"args":{"question":sys.argv[1],"web_search":True}}))' "$q")
+    echo "  $n. $q"
+    curl -s -X POST "$BASE/tools/ask_claude" -H "Authorization: Bearer $T21" -H 'Content-Type: application/json' \
+      -w '\n%{time_total}' --max-time 40 -d "$body" | python3 -c 'import json,sys
+n,q,out=int(sys.argv[1]),sys.argv[2],sys.argv[3]
+lines=sys.stdin.read().rsplit("\n",1); r=json.loads(lines[0]); t=float(lines[1])
+print("  [%.1fs] %s" % (t, r.get("result") or ("실패: " + str(r.get("error")))))
+out and open(out,"a").write(json.dumps({"n":n,"q":q,"seconds":round(t,1),"answer":r.get("result"),"error":r.get("error")},ensure_ascii=False)+"\n")' "$n" "$q" "${ASK_OUT:-}"
+  done <<'QUESTIONS'
+오늘 서울 최고 기온이랑 최저 기온 알려 줘
+내일 서울에 비 와?
+오늘 원달러 환율 얼마야?
+오늘 코스피 지수 얼마야?
+2027년 정보처리기사 1회 실기 시험 날짜가 언제야?
+2027년 1월 토익 정기시험 날짜 알려 줘
+2026년 한국시리즈 우승팀이 어디야?
+이번 주 IT 업계 주요 뉴스 하나만 알려 줘
+서울 지하철 기본요금 얼마야?
+다음 공휴일이 언제야?
+최신 아이폰 모델 이름이 뭐야?
+이번 주말 서울에서 열리는 큰 행사 하나만 알려 줘
+QUESTIONS
+  docker logs "$APP" 2>&1 | grep 'claude call' | grep 'kind=voice_ask' | python3 -c 'import re,sys
+for i,l in enumerate(sys.stdin,1):
+    m=re.search(r"duration_ms=(\d+)",l); w=re.search(r"web_search_requests=(\d+)",l); s=re.search(r"stop_reason=(\S+)",l)
+    print("  #%d %.1fs 검색 %s 종료 %s" % (i, int(m.group(1))/1000 if m else 0, w.group(1) if w else 0, s.group(1) if s else "-"))'
 fi
 fi
 
