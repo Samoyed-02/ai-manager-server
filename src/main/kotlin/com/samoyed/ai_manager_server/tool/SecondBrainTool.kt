@@ -28,7 +28,7 @@ internal fun frontmatter(text: String): Map<String, String> {
 
 /**
  * second-brain의 오늘 노트·목표·마감 임박 공고를 읽는다. 읽기 전용, 세 폴더 밖은 읽지 않는다.
- * shortcut: 캐시 없이 호출마다 파일 수+1번 GitHub 요청, 공고가 수십 개를 넘으면 Git Trees API나 짧은 캐시로
+ * 폴더 하나를 GraphQL 요청 한 번에 읽는다(today는 2번). 캐시는 없다
  */
 @Component
 @ConditionalOnProperty("app.second-brain.token")
@@ -80,15 +80,15 @@ class SecondBrainTool(
     }
 
     private fun goals(): List<Map<String, String?>> =
-        repo.listMarkdown("goals").filterNot { it.endsWith("/README.md") }.map { path ->
-            val fm = frontmatter(repo.read(path).orEmpty())
+        repo.readDir("goals").filterKeys { !it.endsWith("/README.md") }.map { (path, text) ->
+            val fm = frontmatter(text)
             mapOf("path" to path) + listOf("title", "deadline", "progress", "status").associateWith { fm[it] }
         }
 
     private fun jobsDue(from: LocalDate, to: LocalDate): Map<String, Any> {
         val skipped = mutableListOf<String>()
-        val jobs = repo.listMarkdown("career/jobs").mapNotNull { path ->
-            val fm = frontmatter(repo.read(path).orEmpty())
+        val jobs = repo.readDir("career/jobs").mapNotNull { (path, text) ->
+            val fm = frontmatter(text)
             val deadline = fm["deadline"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             if (deadline == null) skipped += path
             deadline?.takeIf { it in from..to }?.let { Triple(it, path, fm) }

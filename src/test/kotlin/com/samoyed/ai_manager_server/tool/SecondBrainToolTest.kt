@@ -47,8 +47,7 @@ class SecondBrainToolTest {
             "career/jobs/e.md" to fm("company: 없음"),
             "career/jobs/f.md" to fm("deadline: 2026-13-01"),
         )
-        `when`(repo.listMarkdown("career/jobs")).thenReturn(files.keys.toList())
-        files.forEach { (path, text) -> `when`(repo.read(path)).thenReturn(text) }
+        `when`(repo.readDir("career/jobs")).thenReturn(files.toSortedMap())
 
         val result = run("view" to "jobs_due", "days" to 7)
 
@@ -61,7 +60,7 @@ class SecondBrainToolTest {
 
     @Test
     fun `공고 폴더가 없으면 빈 목록`() {
-        `when`(repo.listMarkdown("career/jobs")).thenReturn(emptyList())
+        `when`(repo.readDir("career/jobs")).thenReturn(sortedMapOf())
 
         val result = run("view" to "jobs_due")
 
@@ -72,9 +71,9 @@ class SecondBrainToolTest {
     @Test
     fun `today는 노트가 없어도 활성 목표를 준다`() {
         `when`(repo.read("daily/2026-12-09.md")).thenReturn(null)
-        `when`(repo.listMarkdown("goals")).thenReturn(listOf("goals/a.md", "goals/b.md"))
-        `when`(repo.read("goals/a.md")).thenReturn(fm("title: 진행 중", "status: active"))
-        `when`(repo.read("goals/b.md")).thenReturn(fm("title: 끝남", "status: done"))
+        `when`(repo.readDir("goals")).thenReturn(
+            sortedMapOf("goals/a.md" to fm("title: 진행 중", "status: active"), "goals/b.md" to fm("title: 끝남", "status: done")),
+        )
 
         val json = body(run("view" to "today"))
 
@@ -85,9 +84,11 @@ class SecondBrainToolTest {
 
     @Test
     fun `goals는 README를 빼고 프런트매터를 준다`() {
-        `when`(repo.listMarkdown("goals")).thenReturn(listOf("goals/README.md", "goals/first-goal.md"))
-        `when`(repo.read("goals/first-goal.md")).thenReturn(
-            fm("title: 두번째 뇌 시스템 완성하기", "status: active", "deadline: 2027-01-31", "progress: 90"),
+        `when`(repo.readDir("goals")).thenReturn(
+            sortedMapOf(
+                "goals/README.md" to "# 목표",
+                "goals/first-goal.md" to fm("title: 두번째 뇌 시스템 완성하기", "status: active", "deadline: 2027-01-31", "progress: 90"),
+            ),
         )
 
         val goals = body(run("view" to "goals"))["goals"]
@@ -101,7 +102,7 @@ class SecondBrainToolTest {
 
     @Test
     fun `GitHub 오류는 도구 오류로`() {
-        `when`(repo.listMarkdown("goals")).thenThrow(SecondBrainException("second-brain을 못 읽었어 (HTTP 401)"))
+        `when`(repo.readDir("goals")).thenThrow(SecondBrainException("second-brain을 못 읽었어 (HTTP 401)"))
 
         val result = run("view" to "goals")
 
