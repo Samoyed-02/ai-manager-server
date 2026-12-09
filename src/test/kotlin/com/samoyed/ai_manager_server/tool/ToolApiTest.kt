@@ -61,6 +61,8 @@ class ToolApiTest {
         mvc.get("/tools") { header("Authorization", testAuth.bearer) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(11) }
+            // 테스트 설정엔 second-brain 토큰이 없어 도구가 등록되지 않는다
+            jsonPath("\$[?(@.name == 'read_second_brain')]") { isEmpty() }
             listOf(
                 "ask_claude", "create_goal", "create_routine", "create_task", "delete_routine", "list_goals",
                 "list_routines", "log_activity", "save_memory", "update_goal", "update_routine",

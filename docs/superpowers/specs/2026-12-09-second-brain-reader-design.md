@@ -25,7 +25,7 @@
   - `goals`: 목표별 `title`, `deadline`, `progress`, `status` (`goals/README.md` 제외).
   - `jobs_due`: 오늘 ≤ `deadline` ≤ 오늘+days 인 공고를 마감일 순으로, 프런트매터 전체 + 파일 경로.
 - GitHub Contents API(`GET /repos/{repo}/contents/{path}`)를 Spring `RestClient`로 호출. 새 의존성 없음.
-- 설정: `app.second-brain.repo`(기본 `Samoyed-02/second-brain`), `app.second-brain.token`(환경변수 `SECOND_BRAIN_TOKEN`, 이 저장소 하나에 Contents: read만 준 fine-grained 토큰).
+- 설정: `app.second-brain.repo`(기본 `Samoyed-02/second-brain`), `app.second-brain.token`(환경변수 `APP_SECOND_BRAIN_TOKEN` — Spring이 `app.second-brain.token`으로 묶는다. `application.yml`에 빈 기본값을 두면 빈 값이어도 도구가 켜져서 두지 않는다, 이 저장소 하나에 Contents: read만 준 fine-grained 토큰).
 - 토큰이 없으면 도구를 등록하지 않는다 → 데모 서버는 토큰을 넣지 않아 도구 자체가 없다. 추가로 `app.demo-mode=true`면 `run()`에서 거절(`CreateTaskTool`과 같은 방식).
 - 오류: GitHub 실패·토큰 만료는 `ToolResult.error`로 모델에게 "second-brain을 못 읽었다"를 전달. 프런트매터 없는/깨진 파일은 건너뛰고 결과에 건너뛴 경로를 남긴다.
 - 테스트: GitHub 응답을 가짜로 두고 view별 필터(특히 `jobs_due` 날짜 경계, 오늘 노트 없음)를 검증.
@@ -33,7 +33,7 @@
 ## 내 판단 (고쳐도 됨)
 - `days` 기본 7, 최대 60.
 - 캐시 없음. shortcut: 호출마다 GitHub 요청(공고 N개면 N+1회), 공고가 수십 개를 넘으면 Git Trees API나 짧은 캐시로 바꾼다.
-- 프런트매터 파싱은 클래스패스에 이미 있는 SnakeYAML 사용.
+- 프런트매터는 `key: value` 줄 파서로 읽는다(SnakeYAML은 날짜를 `Date`로 바꿔 버린다). 평평한 프런트매터만 지원.
 
 ## 빌더에게 맡기는 것
 - 결과 JSON의 정확한 필드 모양, 도구 description 문구.
