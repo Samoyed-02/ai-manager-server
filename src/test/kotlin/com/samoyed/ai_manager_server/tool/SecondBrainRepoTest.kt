@@ -19,7 +19,7 @@ class SecondBrainRepoTest {
 
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
-    private val repo = SecondBrainRepo(builder, "o/r", "t0ken")
+    private val repo = SecondBrainRepo("o/r", "t0ken", builder)
     private val base = "https://api.github.com/repos/o/r/contents"
 
     @Test
@@ -42,8 +42,19 @@ class SecondBrainRepoTest {
     @Test
     fun `폴더가 없으면 빈 목록`() {
         server.expect(requestTo("$base/career/jobs")).andRespond(withStatus(HttpStatus.NOT_FOUND))
+        server.expect(requestTo("https://api.github.com/repos/o/r")).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON))
 
         assertEquals(emptyList<String>(), repo.listMarkdown("career/jobs"))
+    }
+
+    @Test
+    fun `토큰이 저장소를 못 보면 404도 오류`() {
+        // 비공개 저장소에 권한이 없으면 GitHub은 401이 아니라 404를 준다
+        server.expect(requestTo("$base/career/jobs")).andRespond(withStatus(HttpStatus.NOT_FOUND))
+        server.expect(requestTo("https://api.github.com/repos/o/r")).andRespond(withStatus(HttpStatus.NOT_FOUND))
+
+        val e = assertThrows<SecondBrainException> { repo.listMarkdown("career/jobs") }
+        assertTrue(e.message!!.contains("404"))
     }
 
     @Test
