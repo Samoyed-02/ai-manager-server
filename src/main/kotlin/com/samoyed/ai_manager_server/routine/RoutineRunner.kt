@@ -10,6 +10,7 @@ import com.samoyed.ai_manager_server.claude.classifyClaudeError
 import com.samoyed.ai_manager_server.profile.ContextService
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -39,6 +40,7 @@ class RoutineRunner(
     private val client: AnthropicClient,
     private val context: ContextService,
     private val reviews: ReviewService,
+    private val events: ApplicationEventPublisher,
     @Value("\${claude.model}") private val model: String,
     /** 공개 데모에서는 루틴을 실행하지 않는다. 방문자가 만든 브리핑·회고 루틴이 Claude 호출 비용을 쓰지 않게 */
     @Value("\${app.demo-mode:false}") private val demoMode: Boolean = false,
@@ -105,7 +107,10 @@ class RoutineRunner(
                  where id = :id and claimed_at is not null
                 """.trimIndent()
             ).param("next", next).param("id", routine.id).update() == 1
-            if (owned) notifications.save(Notification(routine.id, fresh.title, body))
+            if (owned) {
+                val saved = notifications.save(Notification(routine.id, fresh.title, body))
+                events.publishEvent(NotificationSaved(saved.id))
+            }
         }
         log.info("routine {} ran ({}), next {}", routine.id, routine.kind, next ?: "deleted")
     }
