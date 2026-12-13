@@ -26,6 +26,7 @@ import java.util.UUID
 /** 마감 며칠 전에 알리는지. 너무 잦으면 알림을 꺼 버리게 된다 */
 private val NOTICE_DAYS = listOf(7L, 3L, 1L, 0L)
 private val NOTICE_FROM: LocalTime = LocalTime.of(9, 0)
+private val CLAUDE_TIMEOUT: Duration = Duration.ofMinutes(2)
 
 private const val DEADLINE_SYSTEM = """
 너는 사용자의 개인 AI 매니저 수피야. 마감이 다가온 목표들을 사용자에게 먼저 알려 줘.
@@ -89,7 +90,7 @@ class GoalDeadlineNotifier(
             .system(DEADLINE_SYSTEM.trimIndent() + "\n\n" + context.forClaude())
             .addUserMessage(due.joinToString("\n") { "- ${it.line()}" })
             .build()
-        val message = client.createLogged(params, "goal-deadline", due.first().goal.id, model, Duration.ofMinutes(2))
+        val message = client.createLogged(params, "goal-deadline", due.first().goal.id, model, CLAUDE_TIMEOUT)
         message.text().takeIf { it.isNotEmpty() && message.stopReason().orElse(null) != StopReason.REFUSAL }
     } catch (e: Exception) {
         log.warn("goal deadline text failed, using fallback ({})", e.javaClass.simpleName)

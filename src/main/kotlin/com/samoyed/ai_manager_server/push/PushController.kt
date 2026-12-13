@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
@@ -42,7 +41,7 @@ fun isAllowedPushEndpoint(endpoint: String): Boolean {
 /** VAPID 키가 없는 서버에는 이 컨트롤러가 없어 세 API 모두 404다 */
 @RestController
 @RequestMapping("/push")
-@ConditionalOnProperty("app.vapid.private-key")
+@ConditionalOnPush
 class PushController(
     private val subscriptions: PushSubscriptions,
     @Value("\${app.vapid.public-key}") private val publicKey: String,

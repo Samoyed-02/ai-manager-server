@@ -1,7 +1,6 @@
 package com.samoyed.ai_manager_server.push
 
 import com.samoyed.ai_manager_server.auth.SESSION_IDLE
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
 import java.util.UUID
@@ -9,7 +8,7 @@ import java.util.UUID
 data class StoredSubscription(val endpoint: String, val p256dh: String, val auth: String)
 
 @Component
-@ConditionalOnProperty("app.vapid.private-key")
+@ConditionalOnPush
 class PushSubscriptions(private val jdbc: JdbcClient) {
 
     /** 같은 기기(endpoint)가 다시 등록하면 키와 세션을 바꾼다 */
