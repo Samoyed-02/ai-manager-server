@@ -7,7 +7,6 @@ import com.zerodeplibs.webpush.PushSubscription
 import com.zerodeplibs.webpush.httpclient.StandardHttpClientRequestPreparer
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Component
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
@@ -28,7 +27,7 @@ private const val MAX_PUSH_BODY = 200
  * shortcut: 커밋 후 서버가 죽거나 푸시 서비스가 일시 오류면 그 푸시는 유실됨(알림함엔 남음), 유실이 문제되면 notifications.pushed_at 아웃박스로
  */
 @Component
-@ConditionalOnProperty("app.vapid.private-key")
+@ConditionalOnPush
 class WebPushSender(
     private val subscriptions: PushSubscriptions,
     private val notifications: NotificationRepository,
@@ -68,7 +67,7 @@ class WebPushSender(
     internal fun payload(n: Notification): String = json.writeValueAsString(
         mapOf(
             "title" to "수피 · ${n.title}",
-            "body" to n.body.trim().take(MAX_PUSH_BODY),
+            "body" to truncateForPush(n.body, MAX_PUSH_BODY),
             "notificationId" to n.id.toString(),
             "url" to "/?notification=${n.id}",
         )

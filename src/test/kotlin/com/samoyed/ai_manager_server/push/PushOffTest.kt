@@ -13,8 +13,8 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
-/** VAPID 키가 없는 서버(공개 데모 등)는 푸시 API가 없다 */
-@SpringBootTest
+/** VAPID 키가 없거나 빈 값인 서버(공개 데모 등)는 푸시 API가 없다. 키가 아예 없는 경우는 다른 테스트들이 앱을 띄우며 확인한다 */
+@SpringBootTest(properties = ["app.vapid.public-key=", "app.vapid.private-key=", "app.vapid.subject="])
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration::class)
 class PushOffTest {

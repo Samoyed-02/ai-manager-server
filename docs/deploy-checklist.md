@@ -24,7 +24,7 @@
 | `APP_TRUST_FORWARDED_FOR` | `false` | 앞단 프록시가 `X-Forwarded-For`를 덮어쓰는 환경에서만 `true`. 로그인 시도 제한과 감사 로그가 실제 IP를 쓰고, `X-Forwarded-Proto: https`면 HSTS를 붙인다. 프록시 없이 `true`로 두면 IP를 위조해 시도 제한을 피할 수 있다 |
 | `JAVA_TOOL_OPTIONS` | 없음 | `-XX:MaxRAMPercentage=75` 권장. 지정하지 않으면 JVM이 컨테이너 메모리의 25%만 힙으로 쓴다 |
 | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | 없음 (텍스트 로그) | `ecs`로 두면 로그가 JSON 한 줄씩 나온다. Claude 사용량 로그(`claude.usage`)의 토큰 수 등이 별도 필드가 되어 로그 서비스에서 바로 집계할 수 있다 |
-| `APP_VAPID_PUBLIC_KEY` / `APP_VAPID_PRIVATE_KEY` / `APP_VAPID_SUBJECT` | 없음 (푸시 꺼짐) | 휴대폰 웹 푸시. 세 개 모두 넣어야 켜진다. 아래 "웹 푸시 키" 참고 |
+| `APP_VAPID_PUBLIC_KEY` / `APP_VAPID_PRIVATE_KEY` / `APP_VAPID_SUBJECT` | 없음 (푸시 꺼짐) | 휴대폰 웹 푸시. 세 개 모두 넣어야 켜진다. 셋 다 비우면 꺼지고, 일부만 넣으면 빠진 변수를 알리며 서버가 시작되지 않는다. 아래 "웹 푸시 키" 참고 |
 
 #### 웹 푸시 키
 
@@ -37,7 +37,7 @@
 ## 2. DB
 
 - **버전:** Postgres 18 (Railway 운영 18.6). 다른 버전이면 `compose.yaml`과 `TestcontainersConfiguration`도 같은 메이저 버전으로 바꾼다.
-- **백업:** 첫 배포 전에 백업한다. Flyway가 기동할 때 남은 마이그레이션(현재 V1~V10)을 자동으로 적용한다.
+- **백업:** 첫 배포 전에 백업한다. Flyway가 기동할 때 남은 마이그레이션(현재 V1~V12)을 자동으로 적용한다.
 - **V3 중복 문서 확인:** V3는 작업마다 가장 먼저 만들어진 문서만 남기고 나머지를 **삭제**한다. 기존 DB에 배포하기 전에 지워질 문서가 있는지 본다.
   ```sql
   select task_id, count(*) from documents group by task_id having count(*) > 1;
@@ -80,7 +80,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X OPTIONS \
 ```
 
 ```sql
--- 마이그레이션이 V10까지 성공했는지
+-- 마이그레이션이 V12까지 성공했는지
 select version, success from flyway_schema_history order by installed_rank;
 ```
 
