@@ -91,7 +91,12 @@ select version, success from flyway_schema_history order by installed_rank;
 
 ## 6. Railway
 
-저장소의 `railway.json`이 빌드(Dockerfile)와 배포 설정(헬스체크 `/actuator/health`, 대기 120초, 실패 시 재시작)을 정한다. 이 값은 Railway 화면의 설정보다 우선한다. 헬스체크에 실패한 새 배포는 트래픽을 받지 않고 이전 배포가 계속 돈다.
+배포 설정은 Railway 화면에서 서비스마다(환경마다) 직접 한다. 예전에 쓰던 `railway.json`(Config as Code)은 Railway가 2026-12-01부터 읽지 않아 지웠다.
+
+- **빌드:** 저장소 루트의 `Dockerfile`을 Railway가 자동으로 쓴다.
+- **헬스체크:** Settings → Deploy → Healthcheck Path `/actuator/health`, Healthcheck Timeout `120`. 헬스체크에 실패한 새 배포는 트래픽을 받지 않고 이전 배포가 계속 돈다. **비어 있으면 뜨지 못한 배포도 트래픽을 받으니 새 서비스를 만들면 꼭 넣는다.**
+- **재시작:** Restart Policy `On Failure`, 최대 10회 (Railway 기본값)
+- **적용 확인:** `railway deployment list --json`의 최신 배포 `meta.serviceManifest.deploy.healthcheckPath`가 `/actuator/health`인지 본다.
 
 **Variables**
 

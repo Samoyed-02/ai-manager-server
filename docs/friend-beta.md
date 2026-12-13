@@ -38,7 +38,7 @@
 ## 3. Railway
 
 1. **프로젝트와 DB:** 새 프로젝트를 만들고 Postgres 18을 추가한다. `select version();`으로 버전을 확인한다.
-2. **서버 서비스:** 이 GitHub 저장소(`main`)로 서비스를 추가한다. 빌드와 헬스체크는 `railway.json`이 정한다.
+2. **서버 서비스:** 이 GitHub 저장소(`main`)로 서비스를 추가한다. 빌드는 `Dockerfile`로 자동이다. Settings → Deploy에서 Healthcheck Path `/actuator/health`, Timeout `120`을 넣는다(비어 있으면 뜨지 못한 배포도 트래픽을 받는다).
 3. **Variables**
 
    ```
