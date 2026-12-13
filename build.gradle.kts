@@ -44,6 +44,8 @@ dependencies {
 	implementation("com.anthropic:anthropic-java:2.60.0")
 	// 비밀번호 해시(bcrypt)만 쓴다. Spring Security 전체는 넣지 않는다
 	implementation("org.springframework.security:spring-security-crypto")
+	// 웹 푸시 암호화(RFC 8291)와 VAPID 서명. 외부 의존성 없음
+	implementation("com.zerodeplibs:zerodep-web-push-java:2.1.5")
 }
 
 // AuthSetup(배포 준비 CLI)에도 main이 있어 앱 진입점을 정해 둔다
@@ -87,4 +89,13 @@ tasks.register<JavaExec>("totpSecret") {
 	classpath = sourceSets["main"].runtimeClasspath
 	mainClass.set("com.samoyed.ai_manager_server.auth.AuthSetupKt")
 	args("totp-secret")
+}
+
+// 사용: ./gradlew -q vapidKeys --console=plain   (서버마다 따로 만든다)
+tasks.register<JavaExec>("vapidKeys") {
+	group = "auth"
+	description = "Prints new APP_VAPID_PUBLIC_KEY / APP_VAPID_PRIVATE_KEY for web push"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass.set("com.samoyed.ai_manager_server.auth.AuthSetupKt")
+	args("vapid-keys")
 }

@@ -24,6 +24,15 @@
 | `APP_TRUST_FORWARDED_FOR` | `false` | 앞단 프록시가 `X-Forwarded-For`를 덮어쓰는 환경에서만 `true`. 로그인 시도 제한과 감사 로그가 실제 IP를 쓰고, `X-Forwarded-Proto: https`면 HSTS를 붙인다. 프록시 없이 `true`로 두면 IP를 위조해 시도 제한을 피할 수 있다 |
 | `JAVA_TOOL_OPTIONS` | 없음 | `-XX:MaxRAMPercentage=75` 권장. 지정하지 않으면 JVM이 컨테이너 메모리의 25%만 힙으로 쓴다 |
 | `LOGGING_STRUCTURED_FORMAT_CONSOLE` | 없음 (텍스트 로그) | `ecs`로 두면 로그가 JSON 한 줄씩 나온다. Claude 사용량 로그(`claude.usage`)의 토큰 수 등이 별도 필드가 되어 로그 서비스에서 바로 집계할 수 있다 |
+| `APP_VAPID_PUBLIC_KEY` / `APP_VAPID_PRIVATE_KEY` / `APP_VAPID_SUBJECT` | 없음 (푸시 꺼짐) | 휴대폰 웹 푸시. 세 개 모두 넣어야 켜진다. 아래 "웹 푸시 키" 참고 |
+
+#### 웹 푸시 키
+
+- `./gradlew -q vapidKeys --console=plain`이 공개키·개인키 한 쌍을 한 줄씩 출력한다. `APP_VAPID_SUBJECT`는 `mailto:<연락받을 이메일>`로 직접 채운다(Apple은 없거나 잘못되면 거부한다)
+- 서버마다(본인 서버, 지인 서버 각각) 따로 만든다. 키를 바꾸면 기존 기기 구독이 무효가 되어 기기에서 알림을 다시 켜야 한다
+- 공개 데모 서버에는 넣지 않는다. 키가 없으면 `/push/*` API가 404이고 알림함만 동작한다
+- 아이폰 사용자 안내 순서: 사파리로 웹 앱 접속 → 공유 → 홈 화면에 추가 → 홈 화면 앱에서 다시 로그인(비밀번호 + 인증 앱 코드) → 설정에서 휴대폰 알림 켜기 (iOS 16.4 이상)
+- 목표 마감 알림(D-7·3·1·0, 하루 한 번 묶어서, 09:00 이후)은 키와 상관없이 알림함에 쌓이고, 키가 있으면 푸시도 간다
 
 ## 2. DB
 

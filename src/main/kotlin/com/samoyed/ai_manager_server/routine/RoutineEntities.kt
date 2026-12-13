@@ -60,6 +60,9 @@ class Routine(
         }
 }
 
+/** 알림을 저장한 트랜잭션 안에서 발행한다. 밖에서 발행하면 @TransactionalEventListener가 조용히 버린다 */
+data class NotificationSaved(val notificationId: UUID)
+
 @Entity
 @Table(name = "notifications")
 class Notification(
