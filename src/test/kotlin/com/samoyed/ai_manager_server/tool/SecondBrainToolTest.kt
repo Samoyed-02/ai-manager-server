@@ -59,6 +59,22 @@ class SecondBrainToolTest {
     }
 
     @Test
+    fun `jobs_due는 끝난 공고를 결과와 건너뛴 목록 모두에서 뺀다`() {
+        `when`(repo.readDir("career/jobs")).thenReturn(
+            sortedMapOf(
+                "career/jobs/applied.md" to fm("deadline: 2026-12-10", "stage: applied"),
+                "career/jobs/done.md" to fm("deadline: 2026-12-10", "stage: done", "result: rejected"),
+                "career/jobs/done-no-deadline.md" to fm("stage: done"),
+            ),
+        )
+
+        val json = body(run("view" to "jobs_due"))
+
+        assertEquals(listOf("career/jobs/applied.md"), json["jobs"].map { it["path"].asText() })
+        assertEquals(0, json["skipped"].size())
+    }
+
+    @Test
     fun `공고 폴더가 없으면 빈 목록`() {
         `when`(repo.readDir("career/jobs")).thenReturn(sortedMapOf())
 

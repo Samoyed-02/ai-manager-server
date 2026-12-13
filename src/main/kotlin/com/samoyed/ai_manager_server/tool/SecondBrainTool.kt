@@ -42,7 +42,7 @@ class SecondBrainTool(
     override val description = """
         사용자의 second-brain 노트를 읽는다. 읽기 전용.
         "오늘 뭐 해야 해?"면 today(오늘 데일리 노트와 진행 중인 목표), 목표 진행 상황은 goals,
-        "이번 주 마감 공고"처럼 마감 임박 채용 공고는 jobs_due(days일 안에 마감, 기본 7).
+        "이번 주 마감 공고"처럼 마감 임박 채용 공고는 jobs_due(days일 안에 마감, 기본 7, 끝난(stage: done) 공고는 뺀다).
         결과에 없는 내용은 지어내지 마.
     """.trimIndent()
     override val inputSchema = objectSchema(
@@ -89,6 +89,7 @@ class SecondBrainTool(
         val skipped = mutableListOf<String>()
         val jobs = repo.readDir("career/jobs").mapNotNull { (path, text) ->
             val fm = frontmatter(text)
+            if (fm["stage"] == "done") return@mapNotNull null // 탈락·철회 등 끝난 공고
             val deadline = fm["deadline"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             if (deadline == null) skipped += path
             deadline?.takeIf { it in from..to }?.let { Triple(it, path, fm) }
