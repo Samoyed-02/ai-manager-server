@@ -80,6 +80,16 @@ class WebPushSenderTest {
     }
 
     @Test
+    fun `푸시 요청에는 응답 대기 제한이 있다`() {
+        subscribe("https://web.push.apple.com/a")
+
+        reminder("물 마셔")
+
+        // 없으면 응답 없는 푸시 서비스 하나가 스케줄러 스레드(루틴·기억·정리 작업)를 멈춘다
+        assertEquals(java.time.Duration.ofSeconds(10), requests.single().timeout().orElse(null))
+    }
+
+    @Test
     fun `폐기된 세션의 구독으로는 보내지 않는다`() {
         subscribe("https://web.push.apple.com/kept")
         auth.revoke(subscribe("https://web.push.apple.com/lost"), null)

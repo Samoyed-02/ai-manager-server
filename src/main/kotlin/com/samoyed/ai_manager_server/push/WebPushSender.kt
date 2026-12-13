@@ -86,7 +86,10 @@ class WebPushSender(
             .ttl(1, TimeUnit.DAYS)
             .urgencyNormal()
             .build(keyPair)
-            .toRequest()
+            .toRequestBuilder()
+            // 발송은 스케줄러 스레드에서 하므로, 응답 없는 푸시 서비스가 다른 예약 작업을 막지 않게
+            .timeout(Duration.ofSeconds(10))
+            .build()
     }
 
     // endpoint 경로는 기기 식별자라 로그에는 호스트만 남긴다
